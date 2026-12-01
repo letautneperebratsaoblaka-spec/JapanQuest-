@@ -14,4 +14,4 @@ Japanese Quest: приложение для Android (PWA)
 
 Как получить APK (для Google Play или установки файлом)
 Вариант 1, без программирования: pwabuilder.com -> введите адрес сайта -> Android -> скачайте пакет.
-Вариант 2, Capacitor: npm i @capacitor/core @capacitor/cli @capacitor/android; npx cap init "Japanese Quest" com.example.japanesequest --web-dir .; npx cap add android; npx cap open android -> Build APK в Android Studio.
+Вариант 2, Capacitor: npm i @capacitor/core @capacitor/cli @capacitor/android; npx cap init "Japanese Quest" com.example.japanesequest --web-dir .; npx cap add android; npx cap open android -> Build APK в Android Studio..
