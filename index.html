@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14151c">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Japanese Quest</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;600&display=swap">
+<style>
+/* Concept: a dark-violet handheld console with a colour screen. The pixel world carries the colour; the interface stays in cool blue-grey. */
+:root{
+  --bg:#14151c; --shell:#3a3d52; --shell-dk:#252736; --text:#e7e9f2; --muted:#a9adc4; --btn:#a2325a;
+  --c0:#1b2038; --c1:#3b4a7a; --c2:#9fb3e8; --c3:#e9efff;
+  --ui:'Pixelify Sans','DotGothic16',ui-monospace,monospace; --jp:'DotGothic16','Pixelify Sans',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 var(--ui);
+  padding-block:16px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:600px;margin:0 auto}
+.console{background:var(--shell);border-radius:14px 14px 56px 14px;padding:16px 16px 20px;box-shadow:0 0 0 3px var(--shell-dk) inset}
+.screen{position:relative;aspect-ratio:160/144;background:var(--c3);border:8px solid #1d1f2c;border-radius:8px 8px 28px 8px;overflow:hidden;color:var(--c0)}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;background:var(--c2)}
+.jp{font-family:var(--jp)}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;align-items:center;padding:3px 7px;background:var(--c3);border-bottom:2px solid var(--c0);font-size:12px;z-index:3}
+#hud[hidden]{display:none}
+.xp{flex:1;height:7px;background:var(--c2);border:1px solid var(--c0);min-width:30px}
+.xp i{display:block;height:100%;background:var(--c0)}
+#ui{position:absolute;inset:0;z-index:5}
+#ui:empty{display:none}
+.panel{position:absolute;inset:0;background:var(--c3);color:var(--c0);overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.panel h2{margin:0;font-size:18px;letter-spacing:.04em}
+.panel p{margin:0}
+.btn{font:inherit;background:var(--c1);color:var(--c3);border:3px solid var(--c0);padding:8px 10px;cursor:pointer;text-align:left;min-height:44px;box-shadow:3px 3px 0 var(--c0)}
+.btn:hover,.btn:focus-visible{background:var(--c0);outline:none}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--c0)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.alt{background:var(--c2);color:var(--c0)}
+.btn.alt:hover,.btn.alt:focus-visible{background:var(--c1);color:var(--c3)}
+.btn.ok{background:var(--c0);color:var(--c3)}
+.btn.no{background:var(--c2);color:var(--c0);text-decoration:line-through}
+.btn small{display:block;opacity:.8;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:120px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{border:3px solid var(--c0);padding:8px 10px;background:var(--c2)}
+.big{font-family:var(--jp);font-size:64px;line-height:1.1;text-align:center;padding:6px 0}
+.mid{font-family:var(--jp);font-size:26px;text-align:center}
+.c{text-align:center}
+.small{font-size:12px}
+.bar{height:10px;border:2px solid var(--c0);background:var(--c2)}
+.bar i{display:block;height:100%;background:var(--c0)}
+.tag{display:inline-block;border:2px solid var(--c0);padding:0 6px;font-size:12px}
+input[type=text]{font:inherit;background:var(--c2);color:var(--c0);border:3px solid var(--c0);padding:8px;min-height:44px;width:100%}
+.tiles{display:flex;gap:6px;flex-wrap:wrap;min-height:46px;border:3px dashed var(--c1);padding:6px}
+.ic{width:32px;height:32px;image-rendering:pixelated;background:var(--c2);border:2px solid var(--c0)}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.inv .card{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.inv .lock{opacity:.4}
+#dlg{position:absolute;left:6px;right:6px;bottom:6px;background:var(--c3);border:3px solid var(--c0);box-shadow:3px 3px 0 var(--c0);padding:8px 10px 10px;z-index:4;min-height:78px;font-size:14px}
+#dlg[hidden]{display:none}
+#dlg .tx{white-space:pre-line}
+#dlg b{display:block;margin-bottom:2px;text-transform:uppercase;letter-spacing:.05em;font-size:12px}
+#dlg .more{position:absolute;right:8px;bottom:2px;animation:bl .8s steps(2) infinite}
+#dlg .opts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+@keyframes bl{50%{opacity:0}}
+#toast{position:absolute;left:50%;top:34px;transform:translateX(-50%);background:var(--c0);color:var(--c3);padding:4px 10px;font-size:13px;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1}
+#pad{display:none;justify-content:space-between;align-items:center;margin-top:18px;padding:0 6px;user-select:none;touch-action:none}
+.dp{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:2px}
+.dp button{background:var(--shell-dk);border:0;color:var(--text);font-size:20px;border-radius:8px}
+.dp button:active,.ab button:active{filter:brightness(1.5)}
+.ab{display:flex;gap:16px;transform:rotate(-18deg)}
+.ab button{width:62px;height:62px;border-radius:50%;border:0;background:var(--btn);color:#fff;font:600 20px var(--ui);box-shadow:0 4px 0 #5c1b35}
+.hint{margin:14px 4px 0;color:var(--muted);font-size:13px;text-align:center}
+@media (hover:none),(max-width:700px){#pad{display:flex}.hint{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<div class="wrap"><div class="console">
+  <div class="screen" id="screen">
+    <canvas id="cv" width="160" height="144" aria-label="Игровой мир"></canvas>
+    <div id="hud" hidden></div>
+    <div id="ui"></div>
+    <div id="dlg" hidden></div>
+    <div id="toast" role="status"></div>
+  </div>
+  <div id="pad">
+    <div class="dp">
+      <span></span><button data-k="up" aria-label="Вверх">▲</button><span></span>
+      <button data-k="left" aria-label="Влево">◀</button><span></span><button data-k="right" aria-label="Вправо">▶</button>
+      <span></span><button data-k="down" aria-label="Вниз">▼</button><span></span>
+    </div>
+    <div class="ab"><button data-k="b" aria-label="Меню или назад">B</button><button data-k="a" aria-label="Действие">A</button></div>
+  </div>
+  <p class="hint">Стрелки или WASD: идти. Z, Enter или пробел: действие. X или Esc: меню.</p>
+</div></div>
+<script>
+/* ================= DATA ================= */
+// Kana lessons: [kana, romaji, русское чтение]
+const LESSONS=[
+ {n:'Ряд А',tip:'Пять гласных. Они читаются всегда одинаково и коротко.',k:[['あ','a','а'],['い','i','и'],['う','u','у'],['え','e','э'],['お','o','о']]},
+ {n:'Ряд КА',tip:'Согласная К плюс гласная. Звук мягче, чем в русском.',k:[['か','ka','ка'],['き','ki','ки'],['く','ku','ку'],['け','ke','кэ'],['こ','ko','ко']]},
+ {n:'Ряд СА',tip:'し читается как «си» (между «си» и «ши»). す звучит как «су».',k:[['さ','sa','са'],['し','shi','си'],['す','su','су'],['せ','se','сэ'],['そ','so','со']]},
+ {n:'Ряд ТА',tip:'ち звучит как «чи», つ как «цу». Остальные похожи на русские.',k:[['た','ta','та'],['ち','chi','чи'],['つ','tsu','цу'],['て','te','тэ'],['と','to','то']]},
+ {n:'Ряд НА',tip:'Обычная Н с гласной. ぬ и ね похожи, смотрите на петлю.',k:[['な','na','на'],['に','ni','ни'],['ぬ','nu','ну'],['ね','ne','нэ'],['の','no','но']]},
+ {n:'Ряд ХА',tip:'ふ звучит между «фу» и «ху». は как частица читается «ва».',k:[['は','ha','ха'],['ひ','hi','хи'],['ふ','fu','фу'],['へ','he','хэ'],['ほ','ho','хо']]},
+ {n:'Ряд МА',tip:'Спокойная М с гласной. ま и ほ различаются верхней частью.',k:[['ま','ma','ма'],['み','mi','ми'],['む','mu','му'],['め','me','мэ'],['も','mo','мо']]},
+ {n:'Я, Ю, Ё, ВА, О, Н',tip:'を звучит как «о» и нужен только как частица. ん даёт носовое «н».',k:[['や','ya','я'],['ゆ','yu','ю'],['よ','yo','ё'],['わ','wa','ва'],['を','wo','о'],['ん','n','н']]},
+ {n:'Ряд РА',tip:'Японское Р среднее между Р и Л: язык лишь касается нёба.',k:[['ら','ra','ра'],['り','ri','ри'],['る','ru','ру'],['れ','re','рэ'],['ろ','ro','ро']]},
+ {n:'Катакана: ряд А',tip:'Те же пять гласных, что в хирагане, но формы угловатые. Катакана нужна для иностранных слов.',k:[['ア','a','а'],['イ','i','и'],['ウ','u','у'],['エ','e','э'],['オ','o','о']]},
+ {n:'Катакана: ряд КА',tip:'カ похож на か, но без изгиба. ケ и ク легко спутать.',k:[['カ','ka','ка'],['キ','ki','ки'],['ク','ku','ку'],['ケ','ke','кэ'],['コ','ko','ко']]},
+ {n:'Катакана: ряд СА',tip:'シ и ソ похожи: сравнивайте угол чёрточек.',k:[['サ','sa','са'],['シ','shi','си'],['ス','su','су'],['セ','se','сэ'],['ソ','so','со']]},
+ {n:'Катакана: ряд ТА',tip:'ツ похож на シ: у ツ чёрточки стоят вертикальнее.',k:[['タ','ta','та'],['チ','chi','чи'],['ツ','tsu','цу'],['テ','te','тэ'],['ト','to','то']]},
+ {n:'Катакана: ряд НА',tip:'ヌ и ス, а также ノ и リ легко спутать.',k:[['ナ','na','на'],['ニ','ni','ни'],['ヌ','nu','ну'],['ネ','ne','нэ'],['ノ','no','но']]},
+ {n:'Катакана: ряд ХА',tip:'ヘ почти совпадает с хираганой へ. ホ похож на ホ с чёрточками по бокам.',k:[['ハ','ha','ха'],['ヒ','hi','хи'],['フ','fu','фу'],['ヘ','he','хэ'],['ホ','ho','хо']]},
+ {n:'Катакана: ряд МА',tip:'メ похож на крестик, ム на острый угол.',k:[['マ','ma','ма'],['ミ','mi','ми'],['ム','mu','му'],['メ','me','мэ'],['モ','mo','мо']]},
+ {n:'Катакана: Я, Ю, Ё, ВА, О, Н',tip:'ン и ソ похожи: у ン чёрточка идёт снизу вверх.',k:[['ヤ','ya','я'],['ユ','yu','ю'],['ヨ','yo','ё'],['ワ','wa','ва'],['ヲ','wo','о'],['ン','n','н']]},
+ {n:'Катакана: ряд РА',tip:'ロ похож на квадрат, а リ на две вертикальные черты.',k:[['ラ','ra','ра'],['リ','ri','ри'],['ル','ru','ру'],['レ','re','рэ'],['ロ','ro','ро']]}
+];
+LESSONS.forEach((l,i)=>l.sc=i<9?'h':'k');
+const KMAP={};LESSONS.forEach((l,i)=>l.k.forEach(k=>KMAP[k[0]]={k:k[0],r:k[1],ru:k[2],les:i,sc:l.sc}));
+const ALLK=Object.values(KMAP);
+
+// Words: only kana from lessons 1-9 (no dakuten), example sentence as tokens
+const W=(w,r,t,ex,er,et)=>({w,r,t,ex,er,et});
+const WORDS=[
+ W('いえ','ie','дом',['これは','わたしの','いえ','です'],'Kore wa watashi no ie desu.','Это мой дом.'),
+ W('うみ','umi','море',['あれは','あおい','うみ','です'],'Are wa aoi umi desu.','Вон то — синее море.'),
+ W('そら','sora','небо',['あれは','そら','です'],'Are wa sora desu.','Вон то — небо.'),
+ W('あおい','aoi','синий',['そらは','あおい','です'],'Sora wa aoi desu.','Небо синее.'),
+ W('いぬ','inu','собака',['これは','いぬ','です'],'Kore wa inu desu.','Это собака.'),
+ W('ねこ','neko','кошка',['これは','ねこ','です'],'Kore wa neko desu.','Это кошка.'),
+ W('さくら','sakura','сакура',['これは','さくら','です'],'Kore wa sakura desu.','Это сакура.'),
+ W('みせ','mise','магазин',['ここは','みせ','です'],'Koko wa mise desu.','Здесь магазин.'),
+ W('やま','yama','гора',['あれは','やま','です'],'Are wa yama desu.','Вон то — гора.'),
+ W('はな','hana','цветок',['これは','はな','です'],'Kore wa hana desu.','Это цветок.'),
+ W('とり','tori','птица',['あれは','とり','です'],'Are wa tori desu.','Вон то — птица.'),
+ W('ひと','hito','человек',['あれは','ひと','です'],'Are wa hito desu.','Вон там человек.'),
+ W('ほし','hoshi','звезда',['あれは','ほし','です'],'Are wa hoshi desu.','Вон то — звезда.'),
+ W('つき','tsuki','луна',['あれは','つき','です'],'Are wa tsuki desu.','Вон то — луна.'),
+ W('ふね','fune','корабль',['あれは','ふね','です'],'Are wa fune desu.','Вон то — корабль.'),
+ W('えき','eki','станция',['ここは','えき','です'],'Koko wa eki desu.','Здесь станция.'),
+ W('かお','kao','лицо',['これは','かお','です'],'Kore wa kao desu.','Это лицо.'),
+ W('すし','sushi','суши',['すしを','ください'],'Sushi o kudasai.','Суши, пожалуйста.'),
+ W('かさ','kasa','зонт',['これは','かさ','です'],'Kore wa kasa desu.','Это зонт.'),
+ W('くも','kumo','облако',['あれは','くも','です'],'Are wa kumo desu.','Вон то — облако.'),
+ W('ほん','hon','книга',['これは','ほん','です'],'Kore wa hon desu.','Это книга.'),
+ W('さかな','sakana','рыба',['これは','さかな','です'],'Kore wa sakana desu.','Это рыба.'),
+ W('カメラ','kamera','камера',['これは','カメラ','です'],'Kore wa kamera desu.','Это камера.'),
+ W('ココア','kokoa','какао',['ココアを','ください'],'Kokoa o kudasai.','Какао, пожалуйста.'),
+ W('ホテル','hoteru','отель',['ここは','ホテル','です'],'Koko wa hoteru desu.','Здесь отель.'),
+ W('アニメ','anime','аниме',['これは','アニメ','です'],'Kore wa anime desu.','Это аниме.'),
+ W('メモ','memo','заметка',['これは','メモ','です'],'Kore wa memo desu.','Это заметка.'),
+ W('タオル','taoru','полотенце',['タオルを','ください'],'Taoru o kudasai.','Полотенце, пожалуйста.'),
+ W('ミルク','miruku','молоко',['ミルクを','ください'],'Miruku o kudasai.','Молоко, пожалуйста.'),
+ W('ナイフ','naifu','нож',['これは','ナイフ','です'],'Kore wa naifu desu.','Это нож.'),
+ W('マスク','masuku','маска',['マスクを','ください'],'Masuku o kudasai.','Маску, пожалуйста.'),
+ W('ハム','hamu','ветчина',['ハムを','ください'],'Hamu o kudasai.','Ветчину, пожалуйста.'),
+ W('ネクタイ','nekutai','галстук',['これは','ネクタイ','です'],'Kore wa nekutai desu.','Это галстук.')
+];
+WORDS.forEach(x=>{x.need=Math.max(...[...x.w].map(c=>KMAP[c].les))});
+const WBY={};WORDS.forEach(x=>WBY[x.w]=x);
+
+const GTIPS=[
+ 'は после темы читается «ва» и означает «что касается…».',
+ 'です в конце делает фразу вежливой: это связка «есть, является».',
+ 'を отмечает объект действия, читается «о»: すしを ください — суши, пожалуйста.',
+ 'Порядок слов: сначала тема, потом сказуемое. Глагол или です всегда в конце.'
+];
+
+// Dialogue quests (Кэндзи, путешественник)
+const DLGS=[
+ {t:'Знакомство',s:[
+  ['n','こんにちは。','Konnichiwa.','Здравствуйте.'],
+  ['n','おなまえは？','Onamae wa?','Как вас зовут?'],
+  ['a','Представьтесь.',[['わたしは {n}です。','Watashi wa {n} desu.','Меня зовут {n}.',1],['ありがとう。','Arigatō.','Спасибо.',0,'Это благодарность, а не имя.'],['さようなら。','Sayōnara.','До свидания.',0,'Вы только познакомились.']]],
+  ['n','{n}さん、よろしく。','{n}-san, yoroshiku.','{n}, рад знакомству.']]},
+ {t:'В чайной лавке',s:[
+  ['n','いらっしゃいませ。','Irasshaimase.','Добро пожаловать.'],
+  ['a','Вам нужно чаю.',[['おちゃを ください。','Ocha o kudasai.','Чай, пожалуйста.',1],['トイレは どこですか。','Toire wa doko desu ka.','Где туалет?',0,'Это вопрос о месте, а не заказ.'],['おはよう。','Ohayō.','Доброе утро.',0,'Это приветствие, а не просьба.']]],
+  ['n','はい、どうぞ。','Hai, dōzo.','Да, пожалуйста.'],
+  ['a','Поблагодарите.',[['すみません。','Sumimasen.','Извините.',0,'Здесь лучше сказать «спасибо».'],['ありがとう。','Arigatō.','Спасибо.',1],['いいえ。','Iie.','Нет.',0,'Вас угостили, отвечать «нет» странно.']]]]},
+ {t:'Дорога к станции',s:[
+  ['n','どこへ いきますか。','Doko e ikimasu ka.','Куда вы идёте?'],
+  ['a','Скажите, что идёте на станцию.',[['えきへ いきます。','Eki e ikimasu.','Я иду на станцию.',1],['えきは ねこです。','Eki wa neko desu.','Станция — кошка.',0,'Фраза не имеет смысла, нужно сказать куда вы идёте.'],['はい、すしです。','Hai, sushi desu.','Да, это суши.',0,'Вопрос «куда?», а не «что?».']]],
+  ['n','えきは あそこです。','Eki wa asoko desu.','Станция вон там.'],
+  ['n','きを つけて。','Ki o tsukete.','Будьте осторожны.']]}
+];
+
+const DLGS2=[
+ {t:'Где станция?',s:[
+  ['n','どうしましたか。','Dō shimashita ka.','Что случилось?'],
+  ['a','Спросите, где станция.',[['えきは どこですか。','Eki wa doko desu ka.','Где станция?',1],['ココアは おいしいです。','Kokoa wa oishii desu.','Какао вкусное.',0,'Вы не спрашиваете дорогу.'],['さようなら。','Sayōnara.','До свидания.',0,'Вы только подошли, прощаться рано.']]],
+  ['n','えきは あそこです。','Eki wa asoko desu.','Станция вон там.'],
+  ['a','Поблагодарите.',[['すみません。','Sumimasen.','Извините.',0,'Здесь лучше сказать «спасибо».'],['ありがとう ございます。','Arigatō gozaimasu.','Большое спасибо.',1],['いいえ。','Iie.','Нет.',0,'Вам помогли, «нет» не подходит.']]]]},
+ {t:'В кафе',s:[
+  ['n','いらっしゃいませ。','Irasshaimase.','Добро пожаловать.'],
+  ['a','Закажите какао.',[['ココアは どこですか。','Kokoa wa doko desu ka.','Где какао?',0,'Вы хотите заказать, а не искать.'],['ココアを ください。','Kokoa o kudasai.','Какао, пожалуйста.',1],['ホテルです。','Hoteru desu.','Это отель.',0,'Это не заказ.']]],
+  ['n','はい、どうぞ。','Hai, dōzo.','Да, пожалуйста.'],
+  ['a','Спросите, есть ли молоко.',[['ミルクは ありますか。','Miruku wa arimasu ka.','Есть ли молоко?',1],['ミルクです。','Miruku desu.','Это молоко.',0,'Вы утверждаете, а не спрашиваете.'],['ありがとう。さようなら。','Arigatō. Sayōnara.','Спасибо. До свидания.',0,'Вы ещё ничего не узнали.']]],
+  ['n','はい、あります。','Hai, arimasu.','Да, есть.']]},
+ {t:'Первая встреча',s:[
+  ['n','はじめまして。','Hajimemashite.','Приятно познакомиться (при первой встрече).'],
+  ['a','Ответьте тем же и представьтесь.',[['はじめまして。わたしは {n}です。','Hajimemashite. Watashi wa {n} desu.','Приятно познакомиться. Меня зовут {n}.',1],['おやすみなさい。','Oyasumi nasai.','Спокойной ночи.',0,'Так прощаются на ночь.'],['いいえ、ネクタイです。','Iie, nekutai desu.','Нет, это галстук.',0,'Ответ не связан с вопросом.']]],
+  ['n','どうぞ よろしく。','Dōzo yoroshiku.','Рад знакомству.']]}
+];
+const ITEMS=[
+ {id:'sakura',n:'Лепесток сакуры',d:'Подарок деревни за первый урок.',p:0,ic:['..2..2..','.222222.','22233222','.223322.','.223322.','22233222','.222222.','..2..2..']},
+ {id:'omamori',n:'Оберег омамори',d:'Приносит удачу на экзамене.',p:30,ic:['...11...','..1..1..','.111111.','.133331.','.133331.','.133331.','.111111.','........']},
+ {id:'ougi',n:'Веер',d:'Складной веер для жаркого дня.',p:40,ic:['..1111..','.133331.','13333331','13133131','1.1331.1','..1331..','...11...','...11...']},
+ {id:'ocha',n:'Чашка чая',d:'Горячий зелёный чай.',p:25,ic:['..1..1..','...1..1.','.111111.','.133331.','.1333311','.1333311','..1111..','........']},
+ {id:'daruma',n:'Даруму',d:'Кукла исполнения желаний.',p:60,ic:['..1111..','.111111.','11333311','13133131','13333331','11333311','.111111.','..1111..']},
+ {id:'ema',n:'Табличка эма',d:'На ней пишут желания в храме.',p:50,ic:['...11...','..1331..','.133331.','13333331','13311331','13333331','11111111','........']},
+ {id:'maneki',n:'Манэки-нэко',d:'Фигурка кошки, зовущей удачу.',p:70,ic:['1.1..1.1','11111111','13133131','11111111','.133331.','.133331.','.111111.','..1..1..']},
+ {id:'kamera',n:'Фотокамера',d:'Для снимков городских улиц.',p:80,ic:['..1111..','11111111','13333331','13111331','13111331','13333331','11111111','........']}
+];
+const ACH=[
+ {id:'first',n:'Первый шаг',d:'Пройти первый урок',c:20,f:s=>Object.keys(s.les).length>=1},
+ {id:'kana5',n:'Пять уроков',d:'Пройти 5 уроков хираганы',c:40,f:s=>Object.keys(s.les).length>=5},
+ {id:'hira',n:'Мастер хираганы',d:'Пройти все 9 уроков',c:100,i:'daruma',f:s=>[0,1,2,3,4,5,6,7,8].every(i=>s.les[i]!==undefined)},
+ {id:'ok25',n:'25 верных ответов',d:'Ответить верно 25 раз',c:20,f:s=>s.st.ok>=25},
+ {id:'ok100',n:'100 верных ответов',d:'Ответить верно 100 раз',c:60,i:'ema',f:s=>s.st.ok>=100},
+ {id:'words10',n:'Словарный запас',d:'Выучить 10 слов',c:40,i:'omamori',f:s=>Object.keys(s.words).length>=10},
+ {id:'lvl3',n:'Уровень 3',d:'Достичь 3 уровня',c:30,f:s=>lvlOf(s.xp)>=3},
+ {id:'lvl5',n:'Уровень 5',d:'Достичь 5 уровня',c:60,i:'ougi',f:s=>lvlOf(s.xp)>=5},
+ {id:'streak3',n:'Три дня подряд',d:'Серия занятий 3 дня',c:40,i:'ocha',f:s=>s.streak>=3},
+ {id:'sent',n:'Первая фраза',d:'Собрать 3 предложения',c:30,f:s=>s.st.sent>=3},
+ {id:'tokyo',n:'Добро пожаловать в Токио',d:'Дойти до района Токио',c:40,f:s=>!!s.tokyo},
+ {id:'kata',n:'Мастер катаканы',d:'Пройти все 9 уроков катаканы',c:120,i:'maneki',f:s=>[9,10,11,12,13,14,15,16,17].every(i=>s.les[i]!==undefined)},
+ {id:'kyoto',n:'Паломник',d:'Дойти до храма Киото',c:50,f:s=>!!s.kyoto},
+ {id:'kanji',n:'Мастер кандзи',d:'Пройти все 5 уроков кандзи',c:150,f:s=>s.kl&&[0,1,2,3,4].every(i=>s.kl[i]!==undefined)},
+ {id:'words20',n:'Двадцать слов',d:'Выучить 20 слов',c:60,i:'kamera',f:s=>Object.keys(s.words).length>=20}
+];
+const LOCS=[
+ {n:'Деревня Сакура',d:'Хирагана, первые слова, фразы',open:1},
+ {n:'Район Токио',d:'Катакана, заимствованные слова, городские разговоры',open:0,need:'Откроется после всех уроков хираганы.'},
+ {n:'Храм Киото',d:'Кандзи, чтение слов',open:0,need:'Откроется после всех уроков катаканы.'},
+ {n:'Японская школа',d:'Грамматика',open:0,need:'Скоро.'},
+ {n:'Гора Мудрости',d:'Итоговые испытания',open:0,need:'Скоро.'}
+];
+const CURR=[
+ ['Хирагана',1],['Катакана',1],['Базовая лексика',1],['Простые предложения',1],['Базовая грамматика',0],['Кандзи',1],['Повседневные диалоги',1],['Чтение текста',0]
+];
+/* ================= CORE: state, save, sound ================= */
+const $=s=>document.querySelector(s);
+const PAL=['#1b2038','#3b4a7a','#9fb3e8','#e9efff'];
+const KEY='japanese-quest-v1';
+const G={mode:'title',dlg:false,started:false};
+let S=null;
+const H=[];const hb=f=>(H.push(f),H.length-1);
+const newSave=(name,look)=>({name,look,xp:0,coins:0,streak:0,lastDay:'',les:{},words:{},srs:{},miss:{},items:{},ach:{},
+  st:{ok:0,bad:0,sent:0,talk:0},daily:null,set:{snd:1,ro:1,dn:1},area:'sakura',tokyo:0,x:14,y:11,dir:'down'});
+function loadSave(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
+function save(){try{if(S)localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+let AC=null;
+function beep(f,d,type,delay){
+  if(!S||!S.set.snd)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(delay||0);
+    o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+const sfx={ok:()=>{beep(660,.08);beep(990,.12,'square',.08)},bad:()=>beep(160,.25,'sawtooth'),
+  up:()=>[523,659,784,1046].forEach((f,i)=>beep(f,.12,'square',i*.1)),talk:()=>beep(440,.04)};
+
+/* ---- progress ---- */
+function xpInfo(xp){let l=1,r=xp;while(r>=40+20*(l-1)){r-=40+20*(l-1);l++}return{l,cur:r,need:40+20*(l-1)}}
+const lvlOf=xp=>xpInfo(xp).l;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function dayStep(){
+  const t=today();
+  if(S.lastDay!==t){
+    const y=new Date();y.setDate(y.getDate()-1);
+    const ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+    S.streak=S.lastDay===ys?S.streak+1:1;S.lastDay=t;
+  }
+  if(!S.daily||S.daily.day!==t)S.daily={day:t,p:{ok:0,les:0,talk:0},done:{}};
+}
+const DQ=[{id:'ok',t:'Ответить верно на 10 вопросов',need:10,c:15},{id:'les',t:'Пройти урок или повторение',need:1,c:15},{id:'talk',t:'Поговорить с 3 жителями',need:3,c:10}];
+function prog(k,n){
+  const d=S.daily;d.p[k]=(d.p[k]||0)+(n||1);
+  DQ.forEach(q=>{if(q.id===k&&!d.done[q.id]&&d.p[k]>=q.need){d.done[q.id]=1;S.coins+=q.c;toast('Задание выполнено: +'+q.c+' монет');sfx.up()}});
+}
+function gain(xp,coins){
+  const before=lvlOf(S.xp);S.xp+=xp;S.coins+=coins||0;
+  const after=lvlOf(S.xp);
+  if(after>before){toast('Новый уровень: '+after+'!');sfx.up()}
+  checkAch();hud();save();
+}
+function giveItem(id){if(!S.items[id]){S.items[id]=1;const it=ITEMS.find(i=>i.id===id);toast('Новый предмет: '+it.n)}}
+function checkAch(){
+  ACH.forEach(a=>{if(!S.ach[a.id]&&a.f(S)){S.ach[a.id]=1;S.coins+=a.c;if(a.i)giveItem(a.i);setTimeout(()=>toast('Достижение: '+a.n+' (+'+a.c+')'),600)}});
+}
+function hud(){
+  const h=$('#hud');if(!S||!G.started){h.hidden=true;return}
+  const x=xpInfo(S.xp);h.hidden=false;
+  h.innerHTML=`<span>УР ${x.l}</span><span class="xp"><i style="width:${x.cur/x.need*100}%"></i></span><span>◎ ${S.coins}</span><span>🔥${S.streak}</span>`.replace('🔥','Серия ');
+}
+
+/* ---- spaced repetition ---- */
+function srsGet(id){return S.srs[id]||(S.srs[id]={box:0,n:0})}
+function srsMark(id,ok){
+  const e=srsGet(id);e.n++;
+  if(ok){e.box=Math.min(4,e.box+1);if(S.miss[id]){S.miss[id]--;if(S.miss[id]<=0)delete S.miss[id]}S.st.ok++;prog('ok')}
+  else{e.box=0;S.miss[id]=2;S.st.bad++}
+}
+function weight(id){const e=S.srs[id];return 1+(e?(4-e.box)*2:6)+(S.miss[id]?8:0)}
+function pickWeighted(ids,n){
+  const pool=ids.slice(),out=[];
+  while(out.length<n&&pool.length){
+    const w=pool.map(weight);let t=Math.random()*w.reduce((a,b)=>a+b,0),i=0;
+    while(i<pool.length-1&&(t-=w[i])>0)i++;
+    out.push(pool.splice(i,1)[0]);
+  }
+  return out;
+}
+const learnedKana=()=>ALLK.filter(k=>S.les[k.les]!==undefined).map(k=>k.k);
+const learnedWords=()=>Object.keys(S.words);
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+
+/* ================= WORLD ART ================= */
+const K={g0:'#6fbf4a',g1:'#86d15a',g2:'#58a63a',d0:'#d8b680',d1:'#c29a62',s0:'#c4c8d4',s1:'#9096a8',s2:'#6e7488',
+ w0:'#3f9ad8',w1:'#78c6ee',w2:'#2a77b8',w3:'#c4ecff',o0:'#8a5a2c',o1:'#6a4121',o2:'#b27c42',
+ ra:['#46566e','#2f3b50','#6a7c98'],rb:['#a8502e','#7e3a20','#c8704a'],rc:['#d2403a','#9c2a28','#ee6a5a'],
+ pa:'#f4efe0',pb:'#d8cfb4',pk:['#ffc0da','#ff94bd','#e8689c'],gr:['#52b868','#2f9450','#1f6e3a'],
+ tr:'#6b4630',red:'#d2403a',ink:'#2a2030',rd0:'#555a68',rd1:'#454957',pv0:'#d4d8e0',pv1:'#bfc4d0'};
+const hash=(x,y)=>((x*73856093)^(y*19349663))>>>0;
+function mkc(fn){const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');fn((a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)},x);return c}
+const roofSet=v=>[K.ra,K.rb,K.rc][v]||K.ra;
+const TP={
+ '.':(f,v)=>{f(0,0,8,8,K.g0);[[1,2],[5,1],[3,6],[6,5]].forEach((p,i)=>{if((i+v)%2)f(p[0],p[1],1,1,K.g1)});
+   if(v===1){f(2,4,1,2,K.g2);f(6,2,1,2,K.g2)}if(v===2){f(4,3,1,1,K.g2);f(1,6,1,1,K.g2)}if(v===3){f(2,2,2,1,K.pk[0]);f(5,5,2,1,K.pk[1]);f(1,6,1,1,K.pk[0])}},
+ ',':(f,v,fr)=>{TP['.'](f,0);const s=fr?1:0,col=[K.pk[1],'#ffe45a','#ffffff'][v%3];
+   [[1,5],[4,4],[6,6]].forEach((p,i)=>{const sx=i===1?s:0;f(p[0]+sx,p[1],1,2,K.g2);f(p[0]+sx,p[1]-1,1,1,i===1?col:[K.pk[0],'#fff3a0','#ffffff'][(i+v)%3])})},
+ '=':(f,v)=>{f(0,0,8,8,K.d0);f(1,2,1,1,K.d1);f(5,5,2,1,K.d1);f(3,7,1,1,K.d1);if(v)f(6,1,1,1,K.d1)},
+ 'p':f=>{f(0,0,8,8,K.s0);f(0,3,8,1,K.s1);f(0,7,8,1,K.s1);f(3,0,1,3,K.s1);f(6,4,1,3,K.s1);f(1,5,1,1,K.s2)},
+ 'P':f=>{f(0,0,8,8,K.pv0);f(0,7,8,1,K.pv1);f(7,0,1,8,K.pv1);f(2,2,1,1,K.pv1)},
+ '~':(f,v,fr)=>{f(0,0,8,8,K.w0);f((fr*2)%6,2,2,1,K.w1);f((4+fr*2)%6,5,2,1,K.w3);if(fr%2)f(6,3,1,1,K.w1);
+   if(v&1){f(0,0,8,1,K.w2);f(0,1,8,1,K.w1)}if(v&2){f(0,7,8,1,K.w2)}},
+ 'b':(f,v)=>{f(0,0,8,8,K.o0);for(let y=1;y<8;y+=2)f(0,y,8,1,K.o1);
+   const rail=v===0?K.o1:K.red;if(v!==2){f(0,0,1,8,rail);f(0,0,1,1,K.o2)}if(v!==1){f(7,0,1,8,rail);f(7,0,1,1,K.o2)}},
+ 'u':f=>{f(0,0,8,8,K.s0);f(0,2,8,1,K.s1);f(0,5,8,1,K.s1);f(0,3,8,1,K.s2);f(0,6,8,1,K.s2)},
+ 't':f=>{TP['.'](f,0);f(3,0,2,6,K.tr);f(2,5,4,2,K.tr);f(3,0,1,5,K.o2);f(1,7,1,1,K.g2);f(6,7,1,1,K.g2)},
+ 'x':f=>{f(0,0,8,8,K.gr[1]);f(0,0,8,2,K.gr[0]);f(1,3,1,1,K.gr[0]);f(5,4,1,1,K.gr[0]);f(3,6,2,1,K.gr[2]);f(6,6,1,1,K.gr[0])},
+ 'j':(f,v)=>{f(0,0,8,8,K.d0);const x=v===0?5:1;f(x,0,2,8,K.red);f(x,0,1,8,K.rc[2]);f(x-1,7,4,1,K.ink)},
+ 'L':(f,v,fr)=>{TP['.'](f,0);f(2,6,4,2,K.s1);f(3,3,2,3,K.s0);f(2,1,4,2,K.s0);f(3,2,2,1,fr?'#ffe08a':'#ffc94a');f(1,0,6,1,K.s2);f(5,3,1,3,K.s1)},
+ 'f':f=>{TP['.'](f,0);f(0,2,8,1,K.o2);f(0,5,8,1,K.o2);f(1,1,1,7,K.o0);f(6,1,1,7,K.o0)},
+ 'O':f=>{TP['.'](f,0);f(1,1,6,6,K.s1);f(2,2,4,4,K.s0);f(3,3,2,2,K.w2);f(1,0,1,2,K.o0);f(6,0,1,2,K.o0);f(1,0,6,1,K.o1)},
+ 'v':f=>{f(0,0,8,8,K.d1);for(let r=0;r<3;r++){f(1,r*3,6,1,K.d0);f(1,r*3+1,1,1,K.gr[0]);f(3,r*3+1,1,1,K.gr[1]);f(5,r*3+1,1,1,K.gr[0])}},
+ 'e':f=>{TP['.'](f,0);f(1,3,6,2,K.o2);f(1,3,6,1,K.o0);f(1,5,1,3,K.o1);f(6,5,1,3,K.o1)},
+ 'o':f=>{TP['.'](f,0);f(1,2,6,5,K.o0);f(1,2,6,1,K.red);f(2,4,4,1,K.o1);f(2,5,4,1,K.o1);f(3,0,2,2,K.s1)},
+ 'I':f=>{TP['.'](f,0);f(3,4,2,4,K.o1);f(1,1,6,4,K.o1);f(2,2,4,2,K.pa);f(3,3,2,1,K.pb)},
+ 'G':f=>{f(0,0,8,8,K.d0);f(0,2,2,6,K.s1);f(6,2,2,6,K.s1);f(0,1,8,1,K.s2);f(2,3,4,1,K.red)},
+ /* buildings */
+ 'q':(f,v)=>{const r=roofSet(v);f(0,0,8,8,r[0]);f(0,0,8,2,r[2]);f(0,3,8,1,r[1]);f(0,5,8,1,r[1]);f(0,0,1,8,r[1]);f(1,1,1,1,r[2])},
+ 'r':(f,v)=>{const r=roofSet(v);f(0,0,8,8,r[0]);f(0,0,8,2,r[2]);f(0,3,8,1,r[1]);f(0,5,8,1,r[1]);f(2,4,1,1,r[2]);f(6,4,1,1,r[2])},
+ 's':(f,v)=>{const r=roofSet(v);f(0,0,8,8,r[0]);f(0,0,8,2,r[2]);f(0,3,8,1,r[1]);f(0,5,8,1,r[1]);f(7,0,1,8,r[1])},
+ 'Q':(f,v)=>{const r=roofSet(v);f(0,0,8,8,r[0]);f(0,1,8,1,r[1]);f(0,3,8,1,r[1]);f(0,5,8,1,r[2]);f(0,6,8,2,r[1]);f(0,0,1,8,r[1])},
+ 'R':(f,v)=>{const r=roofSet(v);f(0,0,8,8,r[0]);f(0,1,8,1,r[1]);f(0,3,8,1,r[1]);f(0,5,8,1,r[2]);f(0,6,8,2,r[1]);f(3,2,1,1,r[2]);f(7,2,1,1,r[2])},
+ 'E':(f,v)=>{const r=roofSet(v);f(0,0,8,8,r[0]);f(0,1,8,1,r[1]);f(0,3,8,1,r[1]);f(0,5,8,1,r[2]);f(0,6,8,2,r[1]);f(7,0,1,8,r[1])},
+ 'h':f=>{f(0,0,8,8,K.pa);f(0,0,8,2,K.o1);f(0,0,1,8,K.o0);f(7,0,1,8,K.o0);f(2,4,1,1,K.pb)},
+ 'w':f=>{f(0,0,8,8,K.o0);f(1,1,6,7,K.pa);f(4,1,1,7,K.o0);f(1,4,6,1,K.o0);f(0,0,8,1,K.o1)},
+ 'H':f=>{f(0,0,8,8,K.pa);f(0,0,1,8,K.o0);f(7,0,1,8,K.o0);f(0,6,8,2,K.s1);f(0,6,8,1,K.s0)},
+ 'Z':f=>{f(0,0,8,8,K.o0);f(1,0,6,6,K.pa);f(4,0,1,6,K.o0);f(1,3,6,1,K.o0);f(0,6,8,2,K.s1);f(0,6,8,1,K.s0)},
+ 'd':f=>{f(0,0,8,8,K.pa);f(1,0,6,7,K.o1);f(2,1,4,6,K.ink);f(2,1,2,6,'#3a2c3c');f(0,7,8,1,K.s1);f(1,7,6,1,K.o2)},
+ 'n':(f,v,fr)=>{f(0,0,8,8,K.pa);f(0,0,8,1,K.o1);f(1,1,6,5,K.rc[0]);f(1,1,6,1,K.rc[1]);f(3,2,2,3,K.pa);f(1,6,6,1,K.rc[0]);if(fr){f(1,6,2,1,K.rc[1]);f(4,6,3,1,K.rc[1])}else{f(2,6,3,1,K.rc[1])}},
+ /* overhead: canopies and beams (transparent background) */
+ 'c':(f,v,fr,x,y,c)=>{const pal=v===1?[K.gr[0],K.gr[1],K.gr[2]]:v===2?['#ffb347','#e8742a','#b8401e']:[K.pk[0],K.pk[1],K.pk[2]],sh=fr?.7:-.7;
+   for(let j=0;j<8;j++)for(let i=0;i<8;i++){const dx=(i-3.5-sh*.4)/3.8,dy=(j-3.5)/3.6;if(dx*dx+dy*dy>1)continue;
+     let col=pal[1];if(dy>.25)col=pal[2];else if(dx<-.2&&dy<0)col=pal[0];if((i*5+j*3+v*2)%7===0)col=pal[0];f(i,j,1,1,col)}},
+ 'k':(f,v)=>{const a=v===0?3:0,b=v===2?5:8;f(a,0,b-a+(v===1?0:0),1,K.ink);f(a,1,b-a,2,K.red);f(a,1,b-a,1,K.rc[2]);f(v===0?3:0,4,v===1?8:v===0?5:5,1,K.red);
+   if(v===0){f(5,3,2,5,K.red)}if(v===2){f(1,3,2,5,K.red)}if(v===1){f(0,3,8,0,K.red)}},
+ /* city */
+ 'B':(f,v)=>{const c=['#c9ced8','#e6d2b0','#d8b8c8'][v%3],d=['#a7adbb','#c4ae88','#b894a8'][v%3];f(0,0,8,8,c);f(0,7,8,1,d);f(7,0,1,8,d);
+   f(1,1,2,3,K.w1);f(5,1,2,3,K.w1);f(1,1,2,1,K.w3);f(5,1,2,1,K.w3);f(1,5,2,2,K.w2);f(5,5,2,2,K.w1)},
+ 'z':(f,v)=>{f(0,0,8,8,'#a7adbb');f(0,0,8,2,'#4b4f5c');f(0,2,8,1,'#7a808f');if(v%2){f(5,3,2,2,K.s2);f(5,3,2,1,K.s0)}else{f(1,3,1,3,K.s2);f(1,2,3,1,K.s2)}},
+ 'D':f=>{f(0,0,8,8,'#c9ced8');f(1,0,6,7,K.ink);f(2,1,2,5,K.w1);f(4,1,2,5,K.w3);f(0,7,8,1,K.s1)},
+ 'X':(f,v,fr)=>{const col=['#ff5fa2','#4fe3ff','#ffe45a'][v%3];f(0,0,8,8,'#c9ced8');f(0,1,8,5,K.ink);f(1,2,6,3,fr?col:'#7a5a78');f(2,3,4,1,K.ink)},
+ 'Y':f=>{f(0,0,8,8,K.pv0);f(3,2,2,6,K.ink);f(1,0,6,2,K.ink);f(2,1,4,1,'#ffe08a');f(2,7,4,1,K.pv1)},
+ 'V':(f,v,fr)=>{f(0,0,8,8,K.pv0);f(1,0,6,8,K.rc[0]);f(2,1,4,3,fr?K.w3:K.w1);f(2,5,4,1,K.rc[1]);f(3,6,2,1,K.ink)},
+ '_':(f,v)=>{f(0,0,8,8,K.rd0);f(1,2,1,1,K.rd1);f(5,5,1,1,K.rd1);if(v===1)f(1,7,4,1,'#e8e8e8')},
+ 'K':f=>{f(0,0,8,8,K.rd0);for(let i=1;i<8;i+=2)f(i,0,1,8,'#e8e8e8')}
+};
+const OVER='ck',SOLID='xtqrsQRE hwHZdnBzDXYVOLefoGjSIu_~'.replace('u','');
+const ATLAS={};
+function tileImg(ch,v,fr){
+  const key=ch+v+'_'+fr;let c=ATLAS[key];
+  if(!c){const p=TP[ch]||TP['.'];c=ATLAS[key]=mkc((f,x)=>p(f,v,fr,0,0,x))}
+  return c;
+}
+const ANIM={',':2,'~':4,'c':2,'L':2,'n':2,'X':2,'V':2};
+
+/* sprites: letters H hair, S skin, B body, A sash/accent, D dark */
+const SPR={
+ down:[['..HHHH..','.HHHHHH.','.HSSSSH.','.SDSSDS.','..SSSS..','.BBBBBB.','.BAAAAB.','.DD..DD.'],['..HHHH..','.HHHHHH.','.HSSSSH.','.SDSSDS.','..SSSS..','.BBBBBB.','.BAAAAB.','..D..D..']],
+ up:[['..HHHH..','.HHHHHH.','.HHHHHH.','.HHHHHH.','..HHHH..','.BBBBBB.','.BAAAAB.','.DD..DD.'],['..HHHH..','.HHHHHH.','.HHHHHH.','.HHHHHH.','..HHHH..','.BBBBBB.','.BAAAAB.','..D..D..']],
+ right:[['..HHHH..','.HHHHHH.','.HHSSSS.','.HHSDSS.','..HSSS..','.BBBBB..','.BAAAB..','.DD.DD..'],['..HHHH..','.HHHHHH.','.HHSSSS.','.HHSDSS.','..HSSS..','.BBBBB..','.BAAAB..','..DDD...']]
+};
+const CAT=[['........','.A.A....','.AAA....','.AAAAAAA','.AAAAAAA','.AAAAAA.','.A.A.A.A','........'],['........','.A.A....','.AAA....','.AAAAAAA','.AAAAAAA','.AAAAAA.','..A.A.A.','........']];
+function drawSpr(c,x,y,dir,fr,pal,hat){
+  const flip=dir==='left',rows=SPR[flip?'right':dir][fr%2];
+  c.fillStyle='rgba(0,40,0,.22)';c.fillRect(x+1,y+7,6,2);
+  for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+    let ch=rows[j][i];if(ch==='.')continue;
+    if(hat&&j===0)ch='A';
+    c.fillStyle=ch==='H'?pal.H:ch==='B'?pal.B:ch==='A'?pal.A:ch==='S'?pal.S:pal.D;
+    c.fillRect(x+(flip?7-i:i),y+j,1,1);
+  }
+}
+function drawCat(c,x,y,flip,fr){
+  c.fillStyle='rgba(0,40,0,.22)';c.fillRect(x+1,y+7,6,2);
+  CAT[fr%2].forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.')return;c.fillStyle=(i===3&&j===3)?'#fff':'#e8903a';c.fillRect(x+(flip?7-i:i),y+j,1,1)}));
+}
+const SK='#f2c9a0',DK='#2a2030';
+const P_LOOKS=[{H:'#2a2030',S:SK,B:'#3b6fd4',A:'#f2f2f2',D:DK},{H:'#6b3a1e',S:SK,B:'#d2403a',A:'#ffe45a',D:DK},{H:'#2a2030',S:SK,B:'#2f9450',A:'#d8b680',D:DK},{H:'#c8782a',S:SK,B:'#8a4fd0',A:'#ffc0da',D:DK}];
+const LOOKS=P_LOOKS;
+/* ================= MAPS ================= */
+let MW=44,MH=34,MAP=[],VAR=[],NPCS=[],SIGNS={},AREA='sakura',FX={};
+const mkGrid=(w,h,c)=>Array.from({length:h},()=>Array(w).fill(c));
+function maker(W,H){
+  const M=mkGrid(W,H,'.'),V=mkGrid(W,H,0);
+  return{M,V,W,H,
+    set:(x,y,c,v)=>{if(x>=0&&y>=0&&x<W&&y<H){M[y][x]=c;V[y][x]=v||0}},
+    get:(x,y)=>(M[y]&&M[y][x])||'x',
+    free:(x,y)=>{const c=M[y]&&M[y][x];return c==='.'||c===','||c==='P'}};
+}
+function edgeMasks(m){
+  const{M,V,W,H}=m;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(M[y][x]==='~'){
+    const up=m.get(x,y-1),dn=m.get(x,y+1);
+    V[y][x]=((up!=='~'&&up!=='b')?1:0)|((dn!=='~'&&dn!=='b')?2:0);
+  }
+}
+/* traditional building: roof two rows, walls two rows; shop gets a noren curtain */
+function building(m,x,y,w,v,shop){
+  const mid=w>>1;
+  for(let i=0;i<w;i++){
+    const s=i===0?0:i===w-1?2:1,win=(i===1||i===w-2);
+    m.set(x+i,y,'qrs'[s],v);m.set(x+i,y+1,'QRE'[s],v);
+    m.set(x+i,y+2,i===mid&&shop?'n':win?'w':'h',v);
+    m.set(x+i,y+3,i===mid?'d':win?'Z':'H',v);
+  }
+}
+function tree(m,x,y,v){
+  if(!m.free(x,y))return;
+  m.set(x,y,'t');
+  [[x-1,y-1],[x,y-1],[x+1,y-1],[x,y-2]].forEach(p=>{if(m.free(p[0],p[1]))m.set(p[0],p[1],'c',v)});
+  if(v===0)for(let dx=-2;dx<=2;dx++)for(let dy=0;dy<=2;dy++)if(m.free(x+dx,y+dy)&&hash(x+dx,y+dy)%3===0)m.V[y+dy][x+dx]=3;
+}
+function mapSakura(){
+  const m=maker(44,34),{M,V,W,H,set,get,free}=m;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)V[y][x]=hash(x,y)%3;
+  for(let x=0;x<W;x++){set(x,0,'x');set(x,H-1,'x')}
+  for(let y=0;y<H;y++){set(0,y,'x');set(W-1,y,'x')}
+  const top=x=>19+Math.round(Math.sin(x/5));
+  for(let y=5;y<H-1;y++){set(14,y,'=',hash(14,y)%2);set(15,y,'=',hash(15,y)%2)}
+  for(let x=3;x<=40;x++){set(x,12,'=',x%2);set(x,13,'=',(x+1)%2)}
+  for(let y=14;y<=18;y++)set(31,y,'=');
+  for(let y=22;y<=24;y++)set(31,y,'=');
+  for(let x=1;x<W-1;x++)for(let k=0;k<3;k++)set(x,top(x)+k,'~');
+  [[14,1],[15,2],[31,0]].forEach(b=>{for(let k=0;k<3;k++)set(b[0],top(b[0])+k,'b',b[1])});
+  /* shrine on the hill */
+  building(m,11,1,7,2,false);
+  for(let x=9;x<=19;x++)set(x,5,'p');
+  set(14,5,'o');
+  for(let y=6;y<=7;y++)for(let x=13;x<=16;x++)set(x,y,'u');
+  set(13,8,'k',0);set(14,8,'k',1);set(15,8,'k',1);set(16,8,'k',2);
+  set(13,9,'j',0);set(16,9,'j',2);
+  [[12,6],[17,6],[11,10],[18,10]].forEach(p=>set(p[0],p[1],'L'));
+  /* north row of the street */
+  building(m,3,6,5,0,false);   // school
+  building(m,21,6,5,1,true);   // shop
+  building(m,29,6,5,1,true);   // tea house
+  [5,23,31].forEach(x=>{set(x,10,'=');set(x,11,'=')});
+  set(32,10,'I');set(12,11,'I');
+  SIGNS['32,10']='Чайная «Сакура». Сегодня закрыто, но чай пахнет на всю улицу.';
+  SIGNS['12,11']='Деревня Сакура. На севере храм, на юге река и дорога в Токио.';
+  /* south row */
+  building(m,4,14,5,0,false);building(m,21,14,5,0,false);building(m,36,14,5,1,true);
+  for(let y=14;y<=16;y++)for(let x=16;x<=18;x++)set(x,y,'p');
+  set(17,15,'O');set(12,15,'e');set(19,16,'e');
+  /* farms */
+  [[3,25,10,30,[6,7]],[32,25,40,30,[35,36]]].forEach(f=>{
+    for(let x=f[0];x<=f[2];x++){set(x,f[1],'f');set(x,f[3],'f')}
+    for(let y=f[1];y<=f[3];y++){set(f[0],y,'f');set(f[2],y,'f')}
+    f[4].forEach(x=>set(x,f[1],'.'));
+    for(let y=f[1]+1;y<f[3];y++)for(let x=f[0]+1;x<f[2];x++)set(x,y,y%2?'v':'.');
+  });
+  /* pond */
+  for(let y=26;y<=31;y++)for(let x=22;x<=29;x++)set(x,y,'~');
+  [[22,26],[29,26],[22,31],[29,31]].forEach(p=>set(p[0],p[1],'.'));
+  /* trees */
+  [[8,5],[20,4],[9,10],[19,10],[37,10],[38,10],[2,15],[10,23],[11,29],[17,30],[20,25],[19,29],[36,24],[41,28],[27,33],[4,22],[26,10]].forEach(t=>tree(m,t[0],t[1],0));
+  [[2,6],[12,17],[18,17],[28,10],[41,6],[41,16],[24,23],[13,24],[34,23]].forEach(t=>tree(m,t[0],t[1],1));
+  set(14,H-1,'G');
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(free(x,y)&&hash(x,y)%11===0)set(x,y,',',hash(y,x)%3);
+  edgeMasks(m);
+  return m;
+}
+function mapTokyo(){
+  const m=maker(32,26),{M,V,W,H,set,free}=m;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){M[y][x]='P'}
+  for(let x=0;x<W;x++){set(x,0,'B',x%3);set(x,H-1,'B',(x+1)%3)}
+  for(let y=0;y<H;y++){set(0,y,'B',y%3);set(W-1,y,'B',(y+2)%3)}
+  for(let x=1;x<W-1;x++){set(x,12,'_',x%2);set(x,13,'_',0)}
+  [[6,7],[14,15],[24,25]].forEach(c=>c.forEach(x=>{set(x,12,'K');set(x,13,'K')}));
+  const shop=(x,y,w,v,sign)=>{
+    for(let i=0;i<w;i++){
+      set(x+i,y,'z',(x+i)%2);set(x+i,y+1,'B',v);set(x+i,y+2,i===(w>>1)?'X':'B',i===(w>>1)?sign:v);set(x+i,y+3,i===(w>>1)?'D':'B',v);
+    }
+  };
+  shop(3,3,5,0,0);shop(23,3,5,1,1);shop(3,16,5,2,2);shop(23,16,5,0,0);
+  shop(9,3,4,1,1);shop(18,3,4,2,0);shop(10,16,4,1,2);shop(17,16,4,0,1);
+  [[6,10],[12,10],[18,10],[25,10],[6,15],[13,15],[19,15],[26,15]].forEach(p=>set(p[0],p[1],'Y'));
+  [[8,9],[21,9],[8,19]].forEach(p=>set(p[0],p[1],'V'));
+  [[16,9],[29,9],[2,9],[29,22],[2,22]].forEach(p=>tree(m,p[0],p[1],1));
+  set(15,0,'G');set(W-1,8,'G');set(30,7,'I');SIGNS['30,7']='Восточные ворота. Дорога ведёт к храму Киото.';
+  return m;
+}
+const pal=(H,B,A,S)=>({H,B,A,S:S||SK,D:DK});
+const NPC_SAKURA=[
+ {id:'haru',name:'Староста Хару',x:6,y:18,dir:'up',pal:pal('#e0e0ea','#4a8a6a','#c2a23a')},
+ {id:'mori',name:'Учитель Мори',x:5,y:10,dir:'down',pal:pal('#2a2030','#3b6fd4','#e9efff')},
+ {id:'mizu',name:'Продавец Мидзу',x:23,y:10,dir:'down',hat:1,pal:pal('#6b3a1e','#d98a3a','#e8d2a0')},
+ {id:'kenji',name:'Путешественник Кэндзи',x:19,y:14,dir:'right',hat:1,pal:pal('#3a2a20','#6b7a8a','#b05a3a')},
+ {id:'sumire',name:'Бабушка Сумирэ',x:21,y:28,dir:'right',pal:pal('#c8c8d0','#8a5ab0','#ffc0da')},
+ {id:'kid',name:'Мальчик Таро',x:12,y:16,dir:'down',wander:4,pal:pal('#2a2030','#ffe45a','#3b6fd4')},
+ {id:'kid',name:'Девочка Ханэ',x:26,y:11,dir:'down',wander:4,pal:pal('#6b3a1e','#ff94bd','#ffffff')},
+ {id:'cat',name:'Кошка',x:10,y:16,dir:'right',cat:1,wander:3}
+];
+const NPC_TOKYO=[
+ {id:'yume',name:'Гид Юмэ',x:5,y:7,dir:'down',pal:pal('#1b2038','#e8689c','#ffe45a')},
+ {id:'ren',name:'Бариста Рэн',x:25,y:7,dir:'down',hat:1,pal:pal('#6b3a1e','#6b4630','#e9efff')},
+ {id:'tetsu',name:'Полицейский Тэцу',x:17,y:11,dir:'left',hat:1,pal:pal('#2a2030','#2a3a7a','#e9efff')},
+ {id:'nana',name:'Школьница Нана',x:25,y:20,dir:'up',pal:pal('#2a2030','#3b6fd4','#d2403a')},
+ {id:'kid',name:'Прохожий',x:19,y:14,dir:'down',wander:4,pal:pal('#6b3a1e','#6e7488','#ffe45a')}
+];
+const AREAS={
+ sakura:{name:'Деревня Сакура',build:mapSakura,npcs:NPC_SAKURA,spawn:[14,11]},
+ tokyo:{name:'Район Токио',build:mapTokyo,npcs:NPC_TOKYO,spawn:[15,2]}
+};
+const BIRDS=Array.from({length:5},(_,i)=>({x:i*70,y:20+i*38,vx:.25+i*.04,vy:.05*(i%2?1:-1),ph:i*9}));
+const CLOUDS=Array.from({length:3},(_,i)=>({x:i*130,y:30+i*90,rx:34+i*6,ry:15+i*3,vx:.08+i*.03}));
+const FIRE=Array.from({length:16},(_,i)=>({x:(i*57)%320,y:(i*91)%260,ph:i*7}));
+const CARS=[{x:10,lane:12,v:.9,c:'#d2403a'},{x:120,lane:12,v:.9,c:'#ffe45a'},{x:200,lane:12,v:.9,c:'#3b6fd4'},{x:60,lane:13,v:-.7,c:'#e9efff'},{x:170,lane:13,v:-.7,c:'#2f9450'}];
+const KOI=[{ph:0,s:.012,c:'#ff8a3a'},{ph:2.1,s:.009,c:'#ffffff'},{ph:4.2,s:.011,c:'#ffb040'}];
+const OBJ={o:'Ящик для пожертвований. Бросьте монетку и загадайте желание.',O:'Старый колодец. Вода в нём чистая и холодная.',e:'Скамейка. Здесь приятно отдохнуть.',
+ L:'Каменный фонарь торо. По вечерам он светится.',x:'Густые кусты.',n:'Занавеска нурэн. Так в Японии показывают, что лавка открыта.',
+ j:'Тории: ворота, за которыми начинается земля храма.',f:'Деревянная изгородь.',t:'Старое дерево.',Y:'Уличный фонарь.',
+ V:'Торговый автомат с напитками. Работает без продавца.',X:'Яркая вывеска магазина.',D:'Стеклянная дверь. Магазин сейчас закрыт.',B:'Стена здания.',z:'Крыша здания.'};
+const HOUSEC='qrsQREhwHZd';
+const objMsg=ch=>OBJ[ch]||(HOUSEC.includes(ch)?'Дом закрыт. Жители ждут вас на улице.':null);
+function enterArea(id){
+  const a=AREAS[id];AREA=id;
+  if(!a.m)a.m=a.build();
+  MAP=a.m.M;VAR=a.m.V;MW=a.m.W;MH=a.m.H;SIGNS=Object.assign({},a.m.S||{});if(id==='tokyo')SIGNS['30,7']='Восточные ворота. Дорога ведёт к храму Киото.';if(id==='kyoto')SIGNS['15,10']='Храм Киото. Здесь учат кандзи. Монах Дзэн ждёт у ступеней.';
+  if(id==='sakura'){SIGNS['32,10']='Чайная «Сакура». Сегодня закрыто, но чай пахнет на всю улицу.';SIGNS['12,11']='Деревня Сакура. На севере храм, на юге река и дорога в Токио.'}
+  NPCS=a.npcs;NPCS.forEach(n=>{n.hx=n.x;n.hy=n.y;n.moving=false;n.mv=0;n.wait=30+Math.random()*100});
+}
+/* ================= MOVEMENT & RENDER ================= */
+const cv=$('#cv'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
+const P={x:14,y:11,tx:14,ty:11,mv:0,moving:false,dir:'down',look:0};
+const STEPF=9,NSTEP=14;
+const held={up:0,down:0,left:0,right:0};
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const npcAt=(x,y)=>NPCS.find(n=>(n.x===x&&n.y===y)||(n.moving&&n.tx===x&&n.ty===y));
+function solid(x,y){
+  if(x<0||y<0||x>=MW||y>=MH)return true;
+  return SOLID.includes(MAP[y][x])||!!npcAt(x,y);
+}
+function tryMove(d){
+  P.dir=d;const v=DIRS[d],nx=P.x+v[0],ny=P.y+v[1];
+  if(solid(nx,ny))return;
+  P.tx=nx;P.ty=ny;P.mv=0;P.moving=true;
+}
+function loadArea(id,x,y,dir){
+  enterArea(id);
+  if(solid(x,y)){x=AREAS[id].spawn[0];y=AREAS[id].spawn[1]}
+  P.x=P.tx=x;P.y=P.ty=y;P.dir=dir||'down';P.moving=false;
+  if(S){S.area=id;S.x=x;S.y=y;S.dir=P.dir}
+  for(const k in held)held[k]=0;
+  if(G.started){toast(AREAS[id].name);save()}
+}
+function updNpcs(){
+  NPCS.forEach(n=>{
+    if(n.moving){n.mv++;if(n.mv>=NSTEP){n.x=n.tx;n.y=n.ty;n.moving=false;n.wait=50+Math.random()*140}return}
+    if(!n.wander||G.dlg||G.mode!=='world')return;
+    if(--n.wait>0)return;
+    const d=['up','down','left','right'][Math.random()*4|0],v=DIRS[d],nx=n.x+v[0],ny=n.y+v[1];
+    n.dir=d;n.wait=20;
+    if(Math.abs(nx-n.hx)>n.wander||Math.abs(ny-n.hy)>n.wander)return;
+    if(solid(nx,ny)||(P.x===nx&&P.y===ny)||(P.tx===nx&&P.ty===ny))return;
+    n.tx=nx;n.ty=ny;n.moving=true;n.mv=0;
+  });
+}
+/* time of day */
+const TOD=[[0,[255,154,90],.16],[.1,[255,200,140],0],[.55,[255,255,255],0],[.65,[160,80,160],.2],[.75,[16,24,80],.4],[.9,[16,24,80],.4],[.97,[255,154,90],.16],[1,[255,154,90],.16]];
+function tod(){
+  if(S&&!S.set.dn)return{a:0,n:0,c:[0,0,0]};
+  const t=(((performance.now()/1000)+60)%240)/240;let i=0;
+  while(i<TOD.length-2&&t>TOD[i+1][0])i++;
+  const a=TOD[i],b=TOD[i+1],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0])));
+  const c=a[1].map((v,k)=>Math.round(v+(b[1][k]-v)*u)),al=a[2]+(b[2]-a[2])*u;
+  return{a:al,n:Math.max(0,Math.min(1,(al-.12)/.28)),c};
+}
+const petals=Array.from({length:18},(_,i)=>({x:(i*37)%160,y:(i*53)%144,s:.15+(i%4)*.06,p:i}));
+let frame=0;
+function loop(){
+  frame++;
+  if(G.mode==='world'&&!G.dlg){
+    if(P.moving){P.mv++;if(P.mv>=STEPF){P.x=P.tx;P.y=P.ty;P.moving=false;S.x=P.x;S.y=P.y;S.dir=P.dir}}
+    if(!P.moving){for(const d of ['up','down','left','right'])if(held[d]){tryMove(d);break}}
+  }
+  updNpcs();
+  BIRDS.forEach(b=>{b.x+=b.vx;b.y+=b.vy+Math.sin((frame+b.ph*10)/50)*.1;if(b.x>MW*8+20)b.x=-20;if(b.y<0)b.y=MH*8;if(b.y>MH*8)b.y=0});
+  CLOUDS.forEach(c=>{c.x+=c.vx;if(c.x>MW*8+60)c.x=-60});
+  CARS.forEach(c=>{c.x+=c.v;if(c.x>MW*8+20)c.x=-20;if(c.x<-20)c.x=MW*8+20});
+  render();
+  requestAnimationFrame(loop);
+}
+function rr(x,y,w,h,col){cx.fillStyle=col;cx.fillRect(Math.round(x),Math.round(y),w,h)}
+function render(){
+  const moving=P.moving;
+  const ox=P.x*8+(moving?(P.tx-P.x)*8*P.mv/STEPF:0),oy=P.y*8+(moving?(P.ty-P.y)*8*P.mv/STEPF:0);
+  const camx=Math.max(0,Math.min(MW*8-160,Math.round(ox+4-80))),camy=Math.max(0,Math.min(MH*8-144,Math.round(oy+4-72)));
+  const x0=camx>>3,y0=camy>>3,T=tod();
+  cx.fillStyle=K.g0;cx.fillRect(0,0,160,144);
+  const over=[],lights=[];
+  for(let y=y0;y<=y0+18&&y<MH;y++)for(let x=x0;x<=x0+20&&x<MW;x++){
+    const ch=MAP[y][x],v=VAR[y][x],sx=x*8-camx,sy=y*8-camy;
+    if(OVER.includes(ch)){cx.drawImage(tileImg(ch==='k'?'=':'.',ch==='k'?0:hash(x,y)%3,0),sx,sy);over.push([ch,v,x,y,sx,sy]);continue}
+    const n=ANIM[ch],fr=n?((frame>>(n===4?4:5))+x+(n===4?0:y))%n:0;
+    cx.drawImage(tileImg(ch,v,fr),sx,sy);
+    if(T.n>.05&&(ch==='L'||ch==='Y'))lights.push([sx,sy,1]);
+    else if(T.n>.05&&(ch==='w'||ch==='Z'))lights.push([sx,sy,2]);
+  }
+  /* koi in the village pond */
+  if(AREA==='sakura'){
+    const t=frame;
+    KOI.forEach(k=>{
+      const a=t*k.s+k.ph,x=(25.7+Math.cos(a)*2)*8,y=(28.6+Math.sin(a*1.3)*1.3)*8,dx=-Math.sin(a),sx=x-camx,sy=y-camy;
+      if(sx<-8||sx>168||sy<-8||sy>152)return;
+      rr(sx,sy,4,2,k.c);rr(dx>0?sx-1:sx+4,sy+((frame>>3)&1),1,1,k.c);rr(dx>0?sx+3:sx,sy,1,1,'#2a2030');
+    });
+  }
+  /* cars on the city road */
+  if(AREA==='tokyo')CARS.forEach(c=>{
+    const sx=c.x-camx,sy=c.lane*8-camy+1;if(sx<-16||sx>166)return;
+    rr(sx,sy+2,14,4,c.c);rr(sx+3,sy,8,3,c.c);rr(sx+4,sy+1,2,2,K.w3);rr(sx+7,sy+1,3,2,K.w3);rr(sx+2,sy+6,3,1,'#2a2030');rr(sx+9,sy+6,3,1,'#2a2030');
+  });
+  /* sprites sorted by depth */
+  const dr=[];
+  NPCS.forEach(n=>{
+    const nx=n.x*8+(n.moving?(n.tx-n.x)*8*n.mv/NSTEP:0),ny=n.y*8+(n.moving?(n.ty-n.y)*8*n.mv/NSTEP:0);
+    dr.push([ny,()=>{
+      const sx=Math.round(nx-camx),sy=Math.round(ny-camy);if(sx<-8||sy<-10||sx>160||sy>144)return;
+      if(n.cat)drawCat(cx,sx,sy,n.dir==='left',n.moving?(n.mv>>2)&1:0);
+      else{drawSpr(cx,sx,sy,n.dir,n.moving?(n.mv>>2)&1:(frame>>5)&1,n.pal,n.hat);
+        if(!n.wander&&((frame>>4)&1)){rr(sx+3,sy-5,2,3,'#d2403a');rr(sx+3,sy-1,2,1,'#d2403a')}}
+    }]);
+  });
+  if(G.started)dr.push([oy,()=>drawSpr(cx,Math.round(ox-camx),Math.round(oy-camy),P.dir,moving?(P.mv>>2)&1:0,LOOKS[P.look],0)]);
+  dr.sort((a,b)=>a[0]-b[0]).forEach(d=>d[1]());
+  /* overhead layer: canopies and torii beams */
+  over.forEach(o=>{const n=ANIM[o[0]],fr=n?((frame>>5)+o[2]+o[3])%n:0;cx.drawImage(tileImg(o[0],o[1],fr),o[4],o[5])});
+  /* birds */
+  BIRDS.forEach(b=>{const sx=Math.round(b.x-camx),sy=Math.round(b.y-camy);if(sx<-4||sx>164||sy<-4||sy>148)return;
+    const up=((frame>>3)+b.ph)&1;cx.fillStyle='rgba(42,32,48,.75)';cx.fillRect(sx,sy+(up?0:1),1,1);cx.fillRect(sx+1,sy+(up?1:0),1,1);cx.fillRect(sx+2,sy+(up?0:1),1,1)});
+  /* drifting cloud shadows */
+  cx.fillStyle='rgba(10,50,40,.10)';
+  CLOUDS.forEach(c=>{cx.beginPath();cx.ellipse(Math.round(c.x-camx),Math.round(c.y-camy),c.rx,c.ry,0,0,6.3);cx.fill()});
+  if(AREA==='sakura'||AREA==='kyoto')petals.forEach(p=>{p.y+=p.s;p.x+=Math.sin((frame+p.p*20)/40)*.35+.12;if(p.y>146){p.y=-2;p.x=Math.random()*160}if(p.x>162)p.x=-2;
+    rr(p.x,p.y,2,1,AREA==='kyoto'?'#ffb347':K.pk[0]);rr(p.x+1,p.y+1,1,1,AREA==='kyoto'?'#e8742a':K.pk[1])});
+  /* day and night */
+  if(T.a>.01){cx.fillStyle=`rgba(${T.c[0]},${T.c[1]},${T.c[2]},${T.a})`;cx.fillRect(0,0,160,144)}
+  lights.forEach(l=>{
+    const fl=.85+.15*Math.sin(frame/7+l[0]);
+    if(l[2]===1){cx.fillStyle=`rgba(255,214,120,${.20*T.n*fl})`;cx.fillRect(l[0]-4,l[1]-4,16,16);cx.fillStyle=`rgba(255,214,120,${.22*T.n*fl})`;cx.fillRect(l[0]-1,l[1]-1,10,10)}
+    else{cx.fillStyle=`rgba(255,226,140,${.55*T.n})`;cx.fillRect(l[0]+1,l[1]+1,6,5)}
+  });
+  if(T.n>.3)FIRE.forEach(f=>{
+    const fx=((f.x+Math.sin((frame+f.ph*9)/60)*14)%(MW*8)),fy=(f.y+Math.cos((frame+f.ph*13)/70)*10)%(MH*8);
+    const sx=Math.round(fx-camx),sy=Math.round(fy-camy);if(sx<0||sx>159||sy<0||sy>143)return;
+    if(AREA==='tokyo')return;
+    if(Math.sin(frame/12+f.ph)>0){cx.fillStyle=`rgba(255,240,120,${.9*T.n})`;cx.fillRect(sx,sy,1,1)}
+  });
+}
+/* ================= DIALOG, INPUT, PANELS ================= */
+const dlg=$('#dlg'),ui=$('#ui');
+const D={q:[],cb:null,full:'',i:0,timer:null,typing:false,opts:null,finish:null};
+const nm=()=>S?S.name:'Путник';
+function typeText(who,text,opts){
+  dlg.hidden=false;G.dlg=true;D.opts=opts||null;D.typing=true;D.i=0;
+  dlg.innerHTML='<b></b><div class="tx"></div>';dlg.querySelector('b').textContent=who;
+  const tx=dlg.querySelector('.tx');clearInterval(D.timer);
+  function done(){
+    clearInterval(D.timer);D.typing=false;tx.textContent=text;
+    if(D.opts){
+      const o=document.createElement('div');o.className='opts';
+      D.opts.forEach(op=>{const b=document.createElement('button');b.className='btn';b.textContent=op.t;b.dataset.h=hb(()=>{closeDlg();op.f()});o.appendChild(b)});
+      dlg.appendChild(o);o.firstChild.focus({preventScroll:true});
+    }else dlg.insertAdjacentHTML('beforeend','<span class="more">▼</span>');
+  }
+  D.finish=done;
+  D.timer=setInterval(()=>{D.i++;tx.textContent=text.slice(0,D.i);if(D.i%4===0)sfx.talk();if(D.i>=text.length)done()},20);
+}
+function closeDlg(){clearInterval(D.timer);dlg.hidden=true;dlg.innerHTML='';G.dlg=false;D.opts=null;D.typing=false}
+function nextLine(){
+  if(!D.q.length){closeDlg();const cb=D.cb;D.cb=null;if(cb)cb();return}
+  const l=D.q.shift();typeText(l[0],l[1]);
+}
+function sayAll(lines,cb){D.q=lines.slice();D.cb=cb||null;nextLine()}
+function choose(who,text,opts){typeText(who,text,opts)}
+function openPanel(html){ui.innerHTML='<div class="panel">'+html+'</div>';G.mode='ui';const b=ui.querySelector('button');if(b)b.focus({preventScroll:true})}
+function closePanel(){ui.innerHTML='';G.mode=G.started?'world':'title';hud()}
+const btn=(label,fn,cls,sub)=>`<button class="btn ${cls||''}" data-h="${hb(fn)}">${label}${sub?'<small>'+sub+'</small>':''}</button>`;
+const back=(fn,label)=>`<button class="btn alt" data-back data-h="${hb(fn||closePanel)}">${label||'Назад'}</button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b&&H[+b.dataset.h])H[+b.dataset.h]()});
+
+const KM={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
+function moveFocus(d){
+  const c=dlg.hidden?ui:dlg;const bs=[...c.querySelectorAll('button:not(:disabled)')];if(!bs.length)return;
+  const i=bs.indexOf(document.activeElement);bs[(i+d+bs.length)%bs.length].focus({preventScroll:false});
+}
+function press(k){
+  if(k==='a'){
+    if(G.dlg){
+      if(D.opts&&!D.typing){const b=document.activeElement;if(b&&b.tagName==='BUTTON')b.click();return}
+      if(D.typing){D.finish();return}
+      if(!D.opts)nextLine();return;
+    }
+    if(G.mode==='world'){interact();return}
+    const b=document.activeElement;if(b&&b.tagName==='BUTTON'&&ui.contains(b))b.click();
+  }else{
+    if(G.dlg)return;
+    if(G.mode==='world')openMenu();
+    else if(G.mode==='ui'){const bk=ui.querySelector('[data-back]');if(bk)bk.click()}
+  }
+}
+addEventListener('keydown',e=>{
+  const tag=document.activeElement&&document.activeElement.tagName;if(tag==='INPUT')return;
+  const k=e.key.toLowerCase();
+  if(KM[k]){
+    if(G.mode==='world'&&!G.dlg){held[KM[k]]=1;e.preventDefault()}
+    else if(KM[k]==='up'||KM[k]==='down'){moveFocus(KM[k]==='up'?-1:1);e.preventDefault()}
+    return;
+  }
+  if(k==='z'||k==='enter'||k===' '){if(tag==='BUTTON'&&k!=='z')return;e.preventDefault();press('a')}
+  else if(k==='x'||k==='escape'){e.preventDefault();press('b')}
+});
+addEventListener('keyup',e=>{const k=KM[e.key.toLowerCase()];if(k)held[k]=0});
+addEventListener('blur',()=>{for(const k in held)held[k]=0});
+const pad=$('#pad');
+pad.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();const k=b.dataset.k;
+  if(k==='a'||k==='b')press(k);
+  else if(G.mode==='world'&&!G.dlg)held[k]=1;
+  else if(k==='up'||k==='down')moveFocus(k==='up'?-1:1);
+});
+['pointerup','pointerleave','pointercancel'].forEach(t=>pad.addEventListener(t,e=>{const b=e.target.closest&&e.target.closest('[data-k]');if(b)held[b.dataset.k]=0}));
+
+function interact(){
+  const v=DIRS[P.dir],x=P.x+v[0],y=P.y+v[1],n=npcAt(x,y);
+  if(n){n.dir={up:'down',down:'up',left:'right',right:'left'}[P.dir];talk(n);return}
+  const ch=MAP[y]&&MAP[y][x];
+  if(ch==='I')sayAll([['Табличка',SIGNS[x+','+y]||'...']]);
+  else if(ch==='G')gate();
+  else{const m=objMsg(ch);if(m)sayAll([['Описание',m]])}
+}
+function gate(){
+  if(AREA==='sakura'){
+    if(S.les[8]!==undefined)sayAll([['Ворота','Дорога ведёт в район Токио. Вы отправляетесь в путь.']],()=>{S.tokyo=1;checkAch();loadArea('tokyo',15,2,'down')});
+    else sayAll([['Ворота','Дорога в Токио откроется, когда вы пройдёте все девять уроков хираганы.']]);
+  }else if(AREA==='tokyo'&&P.x>20){
+    if(S.les[17]!==undefined)sayAll([['Ворота','Дорога ведёт в древний храм Киото. Вы отправляетесь в путь.']],()=>{S.kyoto=1;checkAch();loadArea('kyoto',16,27,'up')});
+    else sayAll([['Ворота','Дорога в Киото откроется, когда вы пройдёте все девять уроков катаканы.']]);
+  }else if(AREA==='kyoto')sayAll([['Ворота','Вернуться в район Токио?']],()=>loadArea('tokyo',30,8,'left'));
+  else sayAll([['Ворота','Вернуться в деревню Сакура?']],()=>loadArea('sakura',14,AREAS.sakura.m.H-3,'up'));
+}
+
+/* ================= QUIZ ENGINE ================= */
+const canSpeak=()=>'speechSynthesis' in window;
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function runQuiz(o){
+  let i=0,score=0;
+  const show=()=>{
+    if(i>=o.qs.length){o.onEnd(score,o.qs.length,score>=o.pass);return}
+    const q=o.qs[i],opts=shuf(q.opts);let answered=false;
+    const ids=opts.map(op=>hb(()=>pick(op)));
+    openPanel(`<div class="small">${o.title}: вопрос ${i+1} из ${o.qs.length}</div><div class="bar"><i style="width:${i/o.qs.length*100}%"></i></div>${q.html}`+
+      `<div class="${q.wide?'':'grid2'}" id="qo" style="${q.wide?'display:flex;flex-direction:column;gap:8px':''}">${opts.map((op,k)=>`<button class="btn alt ${q.jp?'jp':''}" data-h="${ids[k]}" data-ok="${op.ok?1:0}">${op.t}</button>`).join('')}</div><div id="fb"></div>`);
+    if(q.audio){const sb=ui.querySelector('#sp');if(sb)sb.onclick=()=>speak(q.audio);setTimeout(()=>speak(q.audio),250)}
+    function pick(op){
+      if(answered)return;answered=true;
+      ui.querySelectorAll('#qo button').forEach(b=>{b.disabled=true;if(b.dataset.ok==='1')b.classList.add('ok')});
+      if(!op.ok){[...ui.querySelectorAll('#qo button')].find(b=>b.innerHTML===op.t&&b.dataset.ok==='0').classList.add('no')}
+      if(op.ok)score++;
+      if(q.id)srsMark(q.id,op.ok);
+      op.ok?sfx.ok():sfx.bad();gain(op.ok?2:0,op.ok?1:0);
+      const last=i===o.qs.length-1;
+      $('#fb').innerHTML=`<div class="card"><b>${op.ok?'Верно!':'Ошибка.'}</b> ${q.exp}${!op.ok&&op.hint?'<br>'+op.hint:''}</div>`+btn(last?'Результаты':'Дальше',()=>{i++;show()});
+      const nb=$('#fb').querySelector('button');if(nb)nb.focus();
+    }
+  };
+  show();
+}
+function resultPanel(title,score,total,passed,note,btns){
+  if(passed)sfx.up();
+  openPanel(`<h2>${title}</h2><div class="big">${score}/${total}</div><p class="c">${passed?'Отлично, испытание пройдено.':'Пока не получилось. Попробуйте ещё раз.'}</p>${note?'<div class="card">'+note+'</div>':''}${btns}`);
+}
+const pool=(arr,n,not)=>shuf(arr.filter(x=>x!==not)).slice(0,n);
+function kanaQ(k,dir){
+  const near=ALLK.filter(x=>x.sc===k.sc&&x.k!==k.k);
+  const ds=pool(near,3).map(x=>x);
+  const exp=`${k.k} читается «${k.r}» (${k.ru}).`;
+  if(dir===0)return{id:'k:'+k.k,jp:0,html:`<div class="big">${k.k}</div><p class="c">Как читается этот знак?</p>`,exp,
+    opts:[{t:k.r,ok:1},...ds.map(x=>({t:x.r,ok:0,hint:`«${x.r}» — это ${x.k}.`}))]};
+  return{id:'k:'+k.k,jp:1,html:`<div class="big" style="font-family:var(--ui)">${k.r}</div><p class="c">Какой знак читается так?</p>`,exp,
+    opts:[{t:k.k,ok:1},...ds.map(x=>({t:x.k,ok:0,hint:`${x.k} читается «${x.r}».`}))]};
+}
+function wordQ(w,dir,list){
+  const ds=pool(list.length>=4?list:WORDS,3,w);
+  const ro=S.set.ro?`<p class="c small">${w.r}</p>`:'';
+  const exp=`${w.w} (${w.r}) — ${w.t}.`;
+  if(dir===0)return{id:'w:'+w.w,jp:0,html:`<div class="big" style="font-size:44px">${w.w}</div>${ro}<p class="c">Что это значит?</p>`,exp,
+    opts:[{t:w.t,ok:1},...ds.map(x=>({t:x.t,ok:0,hint:`${x.w} — это «${x.t}».`}))]};
+  return{id:'w:'+w.w,jp:1,html:`<div class="mid" style="padding:18px 0">«${w.t}»</div><p class="c">Выберите слово по-японски.</p>`,exp,
+    opts:[{t:w.w,ok:1},...ds.map(x=>({t:x.w,ok:0,hint:`${x.w} значит «${x.t}».`}))]};
+}
+function listenQ(w,list){
+  const ds=pool(list.length>=4?list:WORDS,3,w);
+  return{id:'w:'+w.w,jp:0,audio:w.w,html:`<div class="c"><button class="btn" id="sp" style="text-align:center">Слушать слово</button></div><p class="c small">Нет звука? В системе может не быть японского голоса.</p><p class="c">Что вы услышали?</p>`,
+    exp:`${w.w} (${w.r}) — ${w.t}.`,opts:[{t:w.t,ok:1},...ds.map(x=>({t:x.t,ok:0,hint:`${x.w} — это «${x.t}».`}))]};
+}
+/* sentence builder */
+function runBuilder(words,onEnd){
+  const items=shuf(words).slice(0,5);let i=0,score=0;
+  const show=()=>{
+    if(i>=items.length){onEnd(score,items.length);return}
+    const w=items[i],target=w.ex;let bank=shuf(target);let guard=0;
+    while(bank.join('')===target.join('')&&guard++<9)bank=shuf(target);
+    let ans=[],done=false;
+    const draw=()=>{
+      const tile=(t,k,from)=>`<button class="btn alt jp" style="min-height:40px" data-h="${hb(()=>{if(done)return;if(from==='b'){ans.push(bank.splice(k,1)[0])}else{bank.push(ans.splice(k,1)[0])}draw()})}">${t}</button>`;
+      openPanel(`<div class="small">Составьте фразу: ${i+1} из ${items.length}</div><div class="bar"><i style="width:${i/items.length*100}%"></i></div>`+
+        `<p class="c">«${w.et}»</p><div class="tiles">${ans.map((t,k)=>tile(t,k,'a')).join('')}</div><div class="tiles" style="border-style:solid">${bank.map((t,k)=>tile(t,k,'b')).join('')}</div>`+
+        `<div id="fb">${btn('Проверить',check,'',ans.length?'':'Сначала выберите слова')}</div>`);
+    };
+    const check=()=>{
+      if(done||!ans.length)return;done=true;
+      const ok=ans.join('')===target.join('');
+      if(ok){score++;S.st.sent++;sfx.ok();gain(5,2)}else{sfx.bad();gain(0,0)}
+      const tip=GTIPS[Math.floor(Math.random()*GTIPS.length)];
+      $('#fb').innerHTML=`<div class="card"><b>${ok?'Верно!':'Не совсем.'}</b><br><span class="jp" style="font-size:18px">${target.join('')}。</span><br><span class="small">${w.er}</span><br>${ok?'':'<span class="small">'+tip+'</span>'}</div>`+btn(i===items.length-1?'Результаты':'Дальше',()=>{i++;show()});
+      $('#fb').querySelector('button').focus();
+    };
+    draw();
+  };
+  show();
+}
+/* dialogue quest */
+function runDialogue(d,onEnd){
+  const n=nm();const sub=s=>s.replace(/\{n\}/g,n);
+  let i=0,log='',score=0,total=d.s.filter(s=>s[0]==='a').length;
+  const step=()=>{
+    while(i<d.s.length&&d.s[i][0]==='n'){const s=d.s[i];log+=`<div class="card"><span class="jp" style="font-size:18px">${sub(s[1])}</span>${S.set.ro?'<br><span class="small">'+sub(s[2])+'</span>':''}<br><span class="small">${sub(s[3])}</span></div>`;i++}
+    if(i>=d.s.length){onEnd(score,total);return}
+    const a=d.s[i];let answered=false;
+    openPanel(`<h2>${d.t}</h2>${log}<p><b>${a[1]}</b></p><div id="qo" style="display:flex;flex-direction:column;gap:8px">${a[2].map((o,k)=>`<button class="btn alt" data-h="${hb(()=>pick(o,k))}" data-ok="${o[3]}"><span class="jp">${sub(o[0])}</span>${S.set.ro?'<small>'+sub(o[1])+'</small>':''}</button>`).join('')}</div><div id="fb"></div>`);
+    function pick(o,k){
+      if(answered)return;answered=true;
+      ui.querySelectorAll('#qo button').forEach(b=>{b.disabled=true;if(b.dataset.ok==='1')b.classList.add('ok')});
+      const ok=!!o[3];if(!ok)ui.querySelectorAll('#qo button')[k].classList.add('no');
+      if(ok){score++;S.st.ok++;prog('ok');sfx.ok();gain(4,2);log+=`<div class="card" style="background:var(--c3)"><span class="jp" style="font-size:18px">${sub(o[0])}</span><br><span class="small">${sub(o[2])}</span></div>`}
+      else{S.st.bad++;sfx.bad();gain(0,0)}
+      $('#fb').innerHTML=`<div class="card"><b>${ok?'Верно!':'Не подходит.'}</b> ${ok?'':sub(o[4]||'')+'<br>'}${sub(o[2])}</div>`+btn('Дальше',()=>{if(ok)i++;step()});
+      $('#fb').querySelector('button').focus();
+    }
+  };
+  step();
+}
+/* ================= KYOTO TEMPLE: KANJI ================= */
+const KL=()=>S.kl||(S.kl={});
+const KLES=[
+ {n:'Числа',k:[
+  {k:'一',t:'один',r:'hitotsu',o:'ichi',ex:['一人','hitori','один человек'],m:'Одна горизонтальная черта: один.'},
+  {k:'二',t:'два',r:'futatsu',o:'ni',ex:['二日','futsuka','второе число'],m:'Две черты: два.'},
+  {k:'三',t:'три',r:'mittsu',o:'san',ex:['三月','sangatsu','март'],m:'Три черты: три.'},
+  {k:'十',t:'десять',r:'tō',o:'jū',ex:['十日','tōka','десятое число'],m:'Крест, похожий на плюс: полный десяток.'}]},
+ {n:'Небо и стихии',k:[
+  {k:'日',t:'солнце, день',r:'hi',o:'nichi',ex:['日本','Nihon','Япония'],m:'Окошко, внутри которого светит солнце.'},
+  {k:'月',t:'луна, месяц',r:'tsuki',o:'getsu',ex:['今月','kongetsu','этот месяц'],m:'Ущербная луна с двумя полосками облаков.'},
+  {k:'火',t:'огонь',r:'ka',o:'ka',ex:['火山','kazan','вулкан'],m:'Костёр: языки пламени с искрами по бокам.'},
+  {k:'水',t:'вода',r:'mizu',o:'sui',ex:['水曜日','suiyōbi','среда'],m:'Ручей посередине и брызги по сторонам.'}]},
+ {n:'Земля и растения',k:[
+  {k:'木',t:'дерево',r:'ki',o:'moku',ex:['木曜日','mokuyōbi','четверг'],m:'Ствол, ветви наверху и корни внизу.'},
+  {k:'山',t:'гора',r:'yama',o:'san',ex:['富士山','Fujisan','гора Фудзи'],m:'Три вершины, средняя выше всех.'},
+  {k:'川',t:'река',r:'kawa',o:'sen',ex:['山川','yamakawa','горы и реки'],m:'Три струи, текущие вниз.'},
+  {k:'土',t:'земля',r:'tsuchi',o:'do',ex:['土曜日','doyōbi','суббота'],m:'Росток, пробивающийся из почвы.'}]},
+ {n:'Человек',k:[
+  {k:'人',t:'человек',r:'hito',o:'jin',ex:['日本人','Nihonjin','японец'],m:'Два шага идущего человека.'},
+  {k:'口',t:'рот, вход',r:'kuchi',o:'kō',ex:['入口','iriguchi','вход'],m:'Открытый рот, квадратная рамка.'},
+  {k:'目',t:'глаз',r:'me',o:'moku',ex:['目次','mokuji','оглавление'],m:'Глаз, повёрнутый набок, со зрачком.'},
+  {k:'手',t:'рука',r:'te',o:'shu',ex:['手紙','tegami','письмо'],m:'Ладонь и пальцы, вытянутые вверх.'}]},
+ {n:'Размер и место',k:[
+  {k:'大',t:'большой',r:'ōkii',o:'dai',ex:['大人','otona','взрослый'],m:'Человек, раскинувший руки: большой.'},
+  {k:'小',t:'маленький',r:'chiisai',o:'shō',ex:['小さい','chiisai','маленький'],m:'Чёрточка посередине и две точки: мелочь.'},
+  {k:'中',t:'середина, внутри',r:'naka',o:'chū',ex:['中国','Chūgoku','Китай'],m:'Стрела в центре мишени.'},
+  {k:'上',t:'верх, над',r:'ue',o:'jō',ex:['川上','kawakami','верховье реки'],m:'Короткая чёрточка над длинной: выше.'}]}
+];
+const KANJI=KLES.flatMap((l,i)=>l.k.map(k=>Object.assign(k,{les:i})));
+const KBY={};KANJI.forEach(k=>KBY[k.k]=k);
+const KWORDS=[
+ {w:'日本',r:'Nihon',t:'Япония',l:1},{w:'火山',r:'kazan',t:'вулкан',l:1},{w:'三月',r:'sangatsu',t:'март',l:1},
+ {w:'十日',r:'tōka',t:'десятое число',l:1},{w:'水曜日',r:'suiyōbi',t:'среда',l:1},{w:'木曜日',r:'mokuyōbi',t:'четверг',l:2},
+ {w:'土曜日',r:'doyōbi',t:'суббота',l:2},{w:'山川',r:'yamakawa',t:'горы и реки',l:2},{w:'日本人',r:'Nihonjin',t:'японец',l:3},
+ {w:'入口',r:'iriguchi',t:'вход',l:3},{w:'手紙',r:'tegami',t:'письмо',l:3},{w:'大人',r:'otona',t:'взрослый',l:4},{w:'中国',r:'Chūgoku',t:'Китай',l:4}
+];
+const kanjiDone=()=>Object.keys(KL()).length;
+const learnedKanji=()=>KANJI.filter(k=>KL()[k.les]!==undefined);
+function kanjiQ(k,dir){
+  const exp=`${k.k}: «${k.t}», кунное чтение ${k.r}, онное ${k.o}. Пример: ${k.ex[0]} (${k.ex[1]}) — ${k.ex[2]}.`;
+  if(dir===0){const ds=pool(KANJI,3,k);
+    return{id:'j:'+k.k,jp:0,wide:1,html:`<div class="big">${k.k}</div><p class="c">Что означает этот знак?</p>`,exp,
+      opts:[{t:k.t,ok:1},...ds.map(x=>({t:x.t,ok:0,hint:`${x.k} означает «${x.t}».`}))]}}
+  if(dir===1){const ds=pool(KANJI,3,k);
+    return{id:'j:'+k.k,jp:1,html:`<div class="mid" style="padding:18px 0">«${k.t}»</div><p class="c">Какой знак так переводится?</p>`,exp,
+      opts:[{t:k.k,ok:1},...ds.map(x=>({t:x.k,ok:0,hint:`${x.k} означает «${x.t}».`}))]}}
+  const ds=pool(KANJI.filter(x=>x.r!==k.r),3);
+  return{id:'j:'+k.k,jp:0,html:`<div class="big">${k.k}</div><p class="c">Как читается этот знак отдельно (кунное чтение)?</p>`,exp,
+    opts:[{t:k.r,ok:1},...ds.map(x=>({t:x.r,ok:0,hint:`«${x.r}» — это ${x.k}.`}))]};
+}
+function kanjiMenu(){
+  let h=`<h2>Уроки кандзи</h2><p class="small">Кандзи — китайские иероглифы в японском. Здесь по четыре знака за урок. Нужно 6 верных ответов из 8.</p>`;
+  KLES.forEach((l,i)=>{
+    const done=KL()[i]!==undefined,open=i===0||KL()[i-1]!==undefined;
+    h+=open?btn(`${i+1}. ${l.n}: <span class="jp">${l.k.map(k=>k.k).join(' ')}</span>`,()=>kcards(i),done?'ok':'',done?`Пройден: ${KL()[i]}/8`:'Новый урок')
+      :`<button class="btn" disabled>${i+1}. ${l.n}<small>Закрыто: пройдите предыдущий урок</small></button>`;
+  });
+  openPanel(h+back());
+}
+function kcards(i,s){
+  s=s||0;const l=KLES[i],k=l.k[s],last=s===l.k.length-1;
+  openPanel(`<div class="small">Урок ${i+1}: ${l.n}. Знак ${s+1} из ${l.k.length}</div><div class="bar"><i style="width:${(s+1)/l.k.length*100}%"></i></div>`+
+    `<div class="big">${k.k}</div><p class="c"><b>${k.t}</b></p><p class="c small">кун: ${k.r} · он: ${k.o}</p>`+
+    `<div class="card"><span class="jp" style="font-size:18px">${k.ex[0]}</span> ${S.set.ro?'<span class="small">'+k.ex[1]+'</span> ':''}— ${k.ex[2]}</div><p class="card small">${k.m}</p>`+
+    `<div class="row">${canSpeak()?btn('Слушать',()=>speak(k.ex[0]),'alt'):''}${s>0?btn('Назад',()=>kcards(i,s-1),'alt'):''}${btn(last?'К проверке':'Дальше',()=>last?kquiz(i):kcards(i,s+1))}</div>`+back(kanjiMenu,'К списку уроков'));
+}
+function kquiz(i){
+  const l=KLES[i];
+  const fresh=l.k.map((k,j)=>kanjiQ(k,j%3));
+  const oldIds=learnedKanji().filter(k=>k.les!==i).map(k=>'j:'+k.k);
+  const rev=pickWeighted(oldIds,4).map(id=>kanjiQ(KBY[id.slice(2)],Math.random()*3|0));
+  while(rev.length<4){const k=l.k[rev.length];rev.push(kanjiQ(k,(rev.length+1)%3))}
+  runQuiz({title:'Проверка: '+l.n,qs:shuf(fresh.concat(rev)),pass:6,onEnd:(sc,tot,ok)=>{
+    let note='';
+    if(ok){const first=KL()[i]===undefined;KL()[i]=Math.max(KL()[i]||0,sc);
+      if(first){note='Урок пройден впервые: +40 опыта и +15 монет.';prog('les');gain(40,15)}else{note='Повторение засчитано: +5 опыта.';prog('les');gain(5,0)}}
+    else gain(2,0);
+    const nxt=ok&&KLES[i+1]?btn('Следующий урок',()=>kcards(i+1)):'';
+    resultPanel(l.n,sc,tot,ok,note,nxt+btn('Повторить проверку',()=>kquiz(i),'alt')+back(kanjiMenu,'К списку уроков'));
+  }});
+}
+function talkMonk(n){
+  const d=kanjiDone();
+  const t=d===0?`${nm()}, добро пожаловать в храм. Я монах Дзэн. Кандзи пришли в Японию из Китая, и каждый знак хранит маленькую картинку.`:
+    d<5?`Знаков пройдено уроков: ${d} из 5. Ум любит повторение.`:`Ты прошёл все пять уроков, ${nm()}. Теперь прочти слова у хранительницы свитков Аой.`;
+  choose(n.name,t,[{t:'Уроки кандзи',f:kanjiMenu},{t:'Совет',f:()=>sayAll([[n.name,KTIPS[Math.floor(Math.random()*KTIPS.length)]]])},leave]);
+}
+const KTIPS=['У большинства кандзи два вида чтений: кунное (японское) и онное (китайское). Одиночный знак обычно читают кунным, в сложных словах чаще онным.',
+ 'Учи кандзи вместе со словом-примером. Так читать будет проще, чем зубрить отдельные знаки.','Порядок черт важен: сверху вниз и слева направо. Это помогает писать красиво и быстро.','Если знак не запоминается, придумай про него историю. Картинка в голове держится дольше списка.'];
+function talkScroll(n){
+  const av=KWORDS.filter(w=>KL()[w.l]!==undefined);
+  choose(n.name,`Я Аой, хранительница свитков. Слов из кандзи, которые ты уже можешь прочесть: ${av.length} из ${KWORDS.length}.`,[
+    {t:'Читать слова',f:()=>kwordQuiz(av)},{t:'Свиток слов',f:()=>kwordList(av)},leave]);
+}
+function kwordList(av){
+  if(!av.length){sayAll([['Хранительница Аой','Свиток пока пуст. Пройди хотя бы два урока кандзи у монаха Дзэна, и тут появятся слова.']]);return}
+  openPanel('<h2>Свиток слов</h2>'+av.map(w=>`<div class="card"><span class="jp" style="font-size:22px">${w.w}</span> ${S.set.ro?'<span class="small">'+w.r+'</span> ':''}<b>${w.t}</b></div>`).join('')+back());
+}
+function kwordQuiz(av){
+  if(av.length<4){sayAll([['Хранительница Аой','Для чтения нужно хотя бы четыре слова. Пройди ещё уроки кандзи у монаха Дзэна.']]);return}
+  const qs=shuf(av).slice(0,6).map((w,j)=>{
+    const ds=pool(KWORDS,3,w),ro=S.set.ro?`<p class="c small">${w.r}</p>`:'',exp=`${w.w} (${w.r}) — ${w.t}.`;
+    return j%2===0?{id:'j:'+w.w,jp:0,wide:1,html:`<div class="big" style="font-size:44px">${w.w}</div>${ro}<p class="c">Что значит это слово?</p>`,exp,
+      opts:[{t:w.t,ok:1},...ds.map(x=>({t:x.t,ok:0,hint:`${x.w} — это «${x.t}».`}))]}
+      :{id:'j:'+w.w,jp:1,html:`<div class="mid" style="padding:18px 0">«${w.t}»</div><p class="c">Выберите слово.</p>`,exp,
+      opts:[{t:w.w,ok:1},...ds.map(x=>({t:x.w,ok:0,hint:`${x.w} значит «${x.t}».`}))]};
+  });
+  runQuiz({title:'Чтение',qs,pass:Math.min(5,qs.length),onEnd:(sc,tot,ok)=>{
+    let note='';if(ok){note='Свиток прочитан: +20 опыта и +8 монет.';prog('les');gain(20,8)}else gain(2,0);
+    resultPanel('Чтение слов',sc,tot,ok,note,btn('Ещё раз',()=>kwordQuiz(av),'alt')+back());
+  }});
+}
+function talkPainter(n){
+  const L=[['Художница Мэй','Я рисую кисточкой с тушью. Знаки кандзи родились из таких же простых рисунков: гора, река, солнце.'],
+   ['Художница Мэй','Осенью в Киото багряные клёны. Люди приезжают сюда только ради них. Это называется момидзи-гари.'],
+   ['Художница Мэй','В храме перед молитвой моют руки и рот. А потом два раза кланяются и два раза хлопают в ладоши.']];
+  sayAll([L[Math.floor(Math.random()*L.length)]]);
+}
+const TALK2={monk:talkMonk,scroll:talkScroll,painter:talkPainter};
+/* ---- map ---- */
+function mapKyoto(){
+  const m=maker(36,30),{M,V,W,H,set,get,free}=m;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)V[y][x]=hash(x,y)%3;
+  for(let x=0;x<W;x++){set(x,0,'x');set(x,H-1,'x')}
+  for(let y=0;y<H;y++){set(0,y,'x');set(W-1,y,'x')}
+  for(let y=8;y<=H-2;y++){set(16,y,'=',hash(16,y)%2);set(17,y,'=',hash(17,y)%2)}
+  for(let x=1;x<W-1;x++)for(let k=0;k<3;k++)set(x,21+k,'~');
+  for(let k=0;k<3;k++){set(16,21+k,'b',1);set(17,21+k,'b',1)}
+  /* temple */
+  building(m,12,1,9,2,false);
+  for(let x=9;x<=23;x++)set(x,5,'p');
+  set(16,5,'o');
+  for(let y=6;y<=7;y++)for(let x=15;x<=18;x++)set(x,y,'u');
+  set(15,8,'k',0);set(16,8,'k',1);set(17,8,'k',1);set(18,8,'k',2);
+  set(15,9,'j',0);set(18,9,'j',2);
+  [[13,6],[20,6],[13,11],[20,11],[13,17],[20,17]].forEach(p=>set(p[0],p[1],'L'));
+  /* study hall (west) and scroll shop (east) */
+  building(m,4,12,5,0,false);building(m,26,12,5,1,true);
+  for(let x=6;x<=16;x++)set(x,17,'=',x%2);
+  for(let x=17;x<=28;x++)set(x,17,'=',x%2);
+  set(6,16,'=');set(28,16,'=');set(7,16,'=');set(6,15,'d');
+  /* stone garden */
+  for(let y=18;y<=20;y++)for(let x=21;x<=25;x++)set(x,y,'p');
+  set(21,18,'e');set(25,20,'e');
+  /* sign */
+  set(15,10,'I');SIGNS['15,10']='Храм Киото. Здесь учат кандзи. Монах Дзэн ждёт у ступеней.';
+  /* trees: maples and sakura */
+  [[3,4],[8,8],[26,4],[31,8],[3,19],[33,19],[10,26],[24,27],[31,25],[7,10]].forEach(t=>tree(m,t[0],t[1],2));
+  [[6,3],[29,2],[22,9],[11,9]].forEach(t=>tree(m,t[0],t[1],0));
+  [[2,13],[33,14],[12,19],[28,19],[4,27],[18,27],[30,28]].forEach(t=>tree(m,t[0],t[1],1));
+  /* pond */
+  for(let y=25;y<=28;y++)for(let x=3;x<=8;x++)set(x,y,'~');
+  [[3,25],[8,25],[3,28],[8,28]].forEach(p=>set(p[0],p[1],'.'));
+  set(16,H-1,'G');
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(free(x,y)&&hash(x,y)%13===0)set(x,y,',',hash(y,x)%3);
+  edgeMasks(m);
+  return m;
+}
+const NPC_KYOTO=[
+ {id:'monk',name:'Монах Дзэн',x:14,y:9,dir:'right',pal:pal('#c8c8d0','#d98a3a','#e8d2a0')},
+ {id:'scroll',name:'Хранительница Аой',x:28,y:16,dir:'up',pal:pal('#2a2030','#8a5ab0','#ffffff')},
+ {id:'painter',name:'Художница Мэй',x:23,y:19,dir:'left',hat:1,pal:pal('#6b3a1e','#2f9450','#ffe45a')},
+ {id:'kid',name:'Мальчик Рин',x:19,y:15,dir:'down',wander:3,pal:pal('#2a2030','#d2403a','#ffffff')},
+ {id:'cat',name:'Кошка',x:11,y:18,dir:'right',cat:1,wander:3}
+];
+AREAS.kyoto={name:'Храм Киото',build:mapKyoto,npcs:NPC_KYOTO,spawn:[16,H_KY()]};
+function H_KY(){return 27}
+/* ================= NPC LOGIC ================= */
+function talk(n){
+  S.st.talk++;prog('talk');save();
+  const tf=({haru:talkHaru,mori:talkMori,mizu:talkMizu,kenji:talkKenji,sumire:talkSumire,yume:talkYume,ren:talkRen,tetsu:talkTetsu,nana:talkSumire,kid:talkKid,cat:talkCat})[n.id]||TALK2[n.id];tf(n);
+}
+const leave={t:'Уйти',f:()=>{}};
+const lessonsDone=sc=>LESSONS.filter((l,i)=>l.sc===sc&&S.les[i]!==undefined).length;
+function talkHaru(n){
+  const d=LESSONS.filter((l,i)=>l.sc==='h'&&S.les[i]!==undefined).length;
+  const t=d===0?`${nm()}, я Хару, староста деревни. Начнём с хираганы: это азбука, на которой строится весь японский.`:
+    d<9?`Хорошо идёшь, ${nm()}! Пройдено уроков: ${d} из 9.`:`Ты прошёл всю хирагану, ${nm()}! Теперь ходи по деревне и учи слова и фразы.`;
+  choose(n.name,t,[{t:'Уроки хираганы',f:()=>lessonMenu('h')},{t:'Совет',f:()=>sayAll([[n.name,GTIPS[Math.floor(Math.random()*GTIPS.length)]]])},leave]);
+}
+function lessonMenu(sc){
+  sc=sc||'h';const off=sc==='k'?9:0,ttl=sc==='k'?'Уроки катаканы':'Уроки хираганы';
+  let h=`<h2>${ttl}</h2><p class="small">Сначала карточки, затем проверка. Нужно 6 верных ответов из 8.</p>`;
+  LESSONS.forEach((l,i)=>{
+    if(l.sc!==sc)return;
+    const done=S.les[i]!==undefined,open=i===0||S.les[i-1]!==undefined,num=i-off+1;
+    h+=open?btn(`${num}. ${l.n}: <span class="jp">${l.k.map(k=>k[0]).join(' ')}</span>`,()=>cards(i),done?'ok':'',done?`Пройден: ${S.les[i]}/8`:'Новый урок')
+      :`<button class="btn" disabled>${num}. ${l.n}<small>Закрыто: пройдите предыдущий урок</small></button>`;
+  });
+  openPanel(h+back());
+}
+function cards(i,s){
+  s=s||0;const l=LESSONS[i],k=l.k[s],last=s===l.k.length-1;
+  openPanel(`<div class="small">Урок ${i+1}: ${l.n}. Знак ${s+1} из ${l.k.length}</div><div class="bar"><i style="width:${(s+1)/l.k.length*100}%"></i></div>`+
+    `<div class="big">${k[0]}</div><p class="c"><b>${k[1]}</b>, читается «${k[2]}»</p><p class="card small">${l.tip}</p>`+
+    `<div class="row">${canSpeak()?btn('Слушать',()=>speak(k[0]),'alt'):''}${s>0?btn('Назад',()=>cards(i,s-1),'alt'):''}${btn(last?'К проверке':'Дальше',()=>last?lessonQuiz(i):cards(i,s+1))}</div>`+back(()=>lessonMenu(LESSONS[i].sc),'К списку уроков'));
+}
+function lessonQuiz(i){
+  const l=LESSONS[i];
+  const fresh=l.k.map((k,j)=>kanaQ(KMAP[k[0]],j%2));
+  const oldIds=ALLK.filter(k=>k.les!==i&&S.les[k.les]!==undefined).map(k=>'k:'+k.k);
+  let rev=pickWeighted(oldIds,3).map(id=>kanaQ(KMAP[id.slice(2)],Math.random()<.5?0:1));
+  while(rev.length<3)rev.push(kanaQ(KMAP[l.k[rev.length][0]],1));
+  runQuiz({title:'Проверка: '+l.n,qs:shuf(fresh.concat(rev)),pass:6,onEnd:(sc,tot,ok)=>{
+    let note='';
+    if(ok){const first=S.les[i]===undefined;S.les[i]=Math.max(S.les[i]||0,sc);
+      if(first){giveItem('sakura');note='Урок пройден впервые: +30 опыта и +10 монет.';prog('les');gain(30,10)}else{note='Повторение засчитано: +5 опыта.';prog('les');gain(5,0)}}
+    else gain(2,0);
+    const nxt=ok&&LESSONS[i+1]&&LESSONS[i+1].sc===l.sc?btn('Следующий урок',()=>cards(i+1)):'';
+    resultPanel(l.n,sc,tot,ok,note,nxt+btn('Повторить проверку',()=>lessonQuiz(i),'alt')+back(()=>lessonMenu(LESSONS[i].sc),'К списку уроков'));
+  }});
+}
+
+/* shop: words + items */
+const availNew=sc=>WORDS.filter(w=>(w.need>=9)===(sc==='k')&&!S.words[w.w]&&S.les[w.need]!==undefined);
+function talkMizu(n){
+  choose(n.name,`Добро пожаловать в лавку! Слов открыто: ${learnedWords().filter(w=>WBY[w].need<9).length} из ${WORDS.filter(w=>w.need<9).length}.`,[{t:'Выучить слова',f:()=>learnWords('h')},{t:'Лавка',f:shopPanel},leave]);
+}
+function learnWords(sc){
+  sc=sc||'h';const batch=availNew(sc).slice(0,4);
+  if(!batch.length){
+    const all=!WORDS.some(w=>(w.need>=9)===(sc==='k')&&!S.words[w.w]);
+    sayAll([['Продавец Мидзу',all?'Ты знаешь все мои слова. Заходи повторять.':sc==='k'?'Пока всё. Пройди ещё уроки катаканы у гида Юмэ, тогда будут новые слова.':'Пока всё, чему я могу научить. Пройди ещё уроки хираганы у старосты Хару, тогда будут новые слова.']]);return;
+  }
+  wcard(batch,0);
+}
+function wcard(b,s){
+  const w=b[s],last=s===b.length-1;
+  openPanel(`<div class="small">Новое слово ${s+1} из ${b.length}</div><div class="bar"><i style="width:${(s+1)/b.length*100}%"></i></div>`+
+    `<div class="big" style="font-size:48px">${w.w}</div><p class="c">${S.set.ro?w.r+' · ':''}<b>${w.t}</b></p>`+
+    `<div class="card"><span class="jp" style="font-size:18px">${w.ex.join('')}。</span><br>${S.set.ro?'<span class="small">'+w.er+'</span><br>':''}<span class="small">${w.et}</span></div>`+
+    `<div class="row">${canSpeak()?btn('Слушать',()=>speak(w.w),'alt'):''}${btn(last?'К проверке':'Дальше',()=>last?wordQuiz(b):wcard(b,s+1))}</div>`+back(null,'Выйти'));
+}
+function wordQuiz(b){
+  b.forEach(w=>S.words[w.w]=1);const sc=b[0].need>=9?'k':'h';
+  const known=learnedWords().map(w=>WBY[w]);
+  const fresh=b.map((w,j)=>wordQ(w,j%2,known));
+  const oldIds=learnedWords().filter(w=>!b.includes(WBY[w])).map(w=>'w:'+w);
+  const rev=pickWeighted(oldIds,2).map(id=>{const w=WBY[id.slice(2)];return canSpeak()&&Math.random()<.5?listenQ(w,known):wordQ(w,Math.random()<.5?0:1,known)});
+  while(rev.length<2)rev.push(wordQ(b[rev.length],1,known));
+  runQuiz({title:'Слова',qs:shuf(fresh.concat(rev)),pass:5,onEnd:(sc,tot,ok)=>{
+    prog('les');gain(ok?20:5,ok?10:0);
+    resultPanel('Слова',sc,tot,ok,ok?'Новые слова в словаре: +20 опыта и +10 монет.':'Слова уже в словаре, их можно повторить у бабушки Сумирэ.',
+      (availNew(sc).length?btn('Ещё слова',()=>learnWords(sc)):'')+back(null,'Закрыть'));
+  }});
+}
+function shopPanel(){
+  let h=`<h2>Лавка</h2><p>Монет: <b>${S.coins}</b></p><div class="list" style="display:flex;flex-direction:column;gap:8px">`;
+  ITEMS.filter(i=>i.p>0).forEach(it=>{
+    const own=S.items[it.id];
+    h+=own?`<button class="btn" disabled>${it.n}<small>Куплено</small></button>`:
+      btn(`${it.n}: ${it.p} монет`,()=>{if(S.coins<it.p){toast('Не хватает монет');sfx.bad();return}S.coins-=it.p;giveItem(it.id);sfx.ok();checkAch();save();shopPanel()},S.coins>=it.p?'':'alt',it.d);
+  });
+  openPanel(h+'</div>'+back());
+}
+
+/* teacher: sentences */
+function talkMori(n){
+  choose(n.name,'Здравствуйте. Японская фраза строится просто: тема, затем сказуемое в конце.',[
+    {t:'Составить фразу',f:()=>{
+      const ws=learnedWords().map(w=>WBY[w]);
+      if(ws.length<3){sayAll([[n.name,'Сначала выучите хотя бы три слова у продавца Мидзу.']]);return}
+      runBuilder(ws,(sc,tot)=>{const ok=sc>=3;prog('les');gain(ok?15:3,ok?5:0);
+        resultPanel('Составление фраз',sc,tot,ok,ok?'Хорошо. +15 опыта и +5 монет.':'Следите за порядком: сказуемое в конце.',btn('Ещё раз',()=>talkMori(n),'alt')+back(null,'Закрыть'))});
+    }},
+    {t:'Правила',f:()=>openPanel('<h2>Правила</h2>'+GTIPS.map(g=>'<div class="card">'+g+'</div>').join('')+back())},leave]);
+}
+
+/* traveler: dialogues */
+function talkKenji(n,list,txt){
+  choose(n.name,txt||'Привет! Я брожу по Японии и знаю пару живых разговоров. Хочешь потренироваться?',
+    (list||DLGS).map(d=>({t:d.t,f:()=>runDialogue(d,(sc,tot)=>{
+      const ok=sc>=tot-1;prog('les');gain(10,5);
+      resultPanel(d.t,sc,tot,ok,'Диалог пройден: +10 опыта и +5 монет.',btn('Другой диалог',()=>talkKenji(n,list,txt),'alt')+back(null,'Закрыть'))})})).concat([leave]));
+}
+
+/* villager: review */
+function talkSumire(n){
+  const ids=learnedKana().map(k=>'k:'+k).concat(learnedWords().map(w=>'w:'+w));
+  const weak=Object.keys(S.miss).length;
+  choose(n.name,ids.length<3?'Приходи, когда выучишь немного. Тогда будем повторять.':`Давай повторим, ${nm()}. Слабых мест сейчас: ${weak}.`,
+    ids.length<3?[leave]:[{t:'Повторить',f:()=>{
+      const known=learnedWords().map(w=>WBY[w]);
+      const qs=pickWeighted(ids,8).map(id=>{
+        if(id[0]==='k')return kanaQ(KMAP[id.slice(2)],Math.random()<.5?0:1);
+        const w=WBY[id.slice(2)];return canSpeak()&&Math.random()<.3?listenQ(w,known):wordQ(w,Math.random()<.5?0:1,known);
+      });
+      runQuiz({title:'Повторение',qs,pass:Math.ceil(qs.length*.75),onEnd:(sc,tot,ok)=>{prog('les');gain(ok?25:8,ok?8:0);
+        resultPanel('Повторение',sc,tot,ok,`Осталось слабых мест: ${Object.keys(S.miss).length}. Верный ответ дважды подряд убирает ошибку из списка.`,btn('Ещё раз',()=>talkSumire(n),'alt')+back(null,'Закрыть'))}});
+    }},leave]);
+}
+
+
+function talkYume(n){
+  const d=lessonsDone('k');
+  choose(n.name,d===0?`Добро пожаловать в город, ${nm()}! Я Юмэ. Катакана нужна для иностранных слов: какао, отель, камера.`:d<9?`Катакана идёт хорошо! Пройдено уроков: ${d} из 9.`:'Ты знаешь и хирагану, и катакану. Учи слова у Рэна!',
+    [{t:'Уроки катаканы',f:()=>lessonMenu('k')},leave]);
+}
+function talkRen(n){
+  choose(n.name,`Добро пожаловать в кафе! Слов катаканы открыто: ${learnedWords().filter(w=>WBY[w].need>=9).length} из ${WORDS.filter(w=>w.need>=9).length}.`,[{t:'Выучить слова',f:()=>learnWords('k')},{t:'Лавка',f:shopPanel},leave]);
+}
+function talkTetsu(n){talkKenji(n,DLGS2,'Я слежу за порядком в районе. Хотите потренироваться в городских разговорах?')}
+const KID=[['こんにちは！','Konnichiwa!','Здравствуйте!'],['いい てんきですね。','Ii tenki desu ne.','Хорошая погода, правда?'],['さようなら！','Sayōnara!','До свидания!'],['これは さくらです。','Kore wa sakura desu.','Это сакура.']];
+function talkKid(n){const k=KID[Math.floor(Math.random()*KID.length)];sayAll([[n.name,k[0]+'\n'+(S.set.ro?k[1]+'\n':'')+k[2]]])}
+function talkCat(n){sayAll([[n.name,'にゃー。\n'+(S.set.ro?'Nyā.\n':'')+'Мяу! Кошка тёрлась о ноги и убежала.']])}
+
+/* ================= MENUS ================= */
+function drawIcon(c,rows){const x=c.getContext('2d');rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.')return;x.fillStyle=PAL[+ch];x.fillRect(i,j,1,1)}))}
+function openMenu(){
+  openPanel('<h2>Меню</h2>'+btn('Продолжить игру',closePanel)+btn('Карта мира',openWorldMap)+btn('Задания дня',questPanel,'','Серия занятий: '+S.streak)+
+    btn('Инвентарь',invPanel)+btn('Достижения',achPanel)+btn('Статистика',statPanel)+btn('Настройки',setPanel)+btn('Сохранить и выйти',()=>{save();G.started=false;hud();showTitle()},'alt'));
+}
+function openWorldMap(){
+  const here=i=>(AREA==='sakura'&&i===0)||(AREA==='tokyo'&&i===1)||(AREA==='kyoto'&&i===2),opened=i=>i===0||(i===1&&S.les[8]!==undefined)||(i===2&&S.les[17]!==undefined);
+  openPanel('<h2>Карта мира</h2>'+LOCS.map((l,i)=>opened(i)?`<div class="card"><b>${l.n}</b> ${here(i)?'<span class="tag">вы здесь</span>':'<span class="tag">открыто</span>'}<br><span class="small">${l.d}</span></div>`:
+    `<div class="card" style="opacity:.6"><b>${l.n}</b> <span class="tag">закрыто</span><br><span class="small">${l.d}. ${l.need}</span></div>`).join('')+
+    '<p class="small">Ворота на юге деревни ведут в Токио, а восточные ворота Токио ведут в храм Киото. Остальные места откроются позже.</p>'+back());
+}
+function questPanel(){
+  const d=S.daily;
+  openPanel('<h2>Задания дня</h2>'+DQ.map(q=>{const p=Math.min(q.need,d.p[q.id]||0);return`<div class="card"><b>${q.t}</b> <span class="tag">${d.done[q.id]?'готово':'+'+q.c+' монет'}</span><div class="bar" style="margin-top:6px"><i style="width:${p/q.need*100}%"></i></div><span class="small">${p} из ${q.need}</span></div>`}).join('')+
+    `<div class="card">Серия занятий: <b>${S.streak}</b> дн. Заходите каждый день, чтобы не прерывать её.</div>`+back());
+}
+function invPanel(){
+  openPanel('<h2>Инвентарь</h2><div class="inv">'+ITEMS.map(it=>`<div class="card ${S.items[it.id]?'':'lock'}"><canvas class="ic" width="8" height="8" data-ic="${it.id}"></canvas><b>${S.items[it.id]?it.n:'???'}</b><span class="small">${S.items[it.id]?it.d:'Ещё не найден'}</span></div>`).join('')+'</div>'+back());
+  ui.querySelectorAll('canvas[data-ic]').forEach(c=>{const it=ITEMS.find(i=>i.id===c.dataset.ic);drawIcon(c,it.ic)});
+}
+function achPanel(){
+  openPanel('<h2>Достижения</h2>'+ACH.map(a=>`<div class="card" style="${S.ach[a.id]?'':'opacity:.6'}"><b>${a.n}</b> <span class="tag">${S.ach[a.id]?'получено':'+'+a.c+' монет'}</span><br><span class="small">${a.d}</span></div>`).join('')+back());
+}
+function statPanel(){
+  const x=xpInfo(S.xp),tot=S.st.ok+S.st.bad,acc=tot?Math.round(S.st.ok/tot*100):0;
+  const weak=Object.keys(S.miss).slice(0,8).map(id=>(id[0]==='k'||id[0]==='j')?id.slice(2):(WBY[id.slice(2)]||{}).w).join(' ');
+  openPanel(`<h2>Статистика</h2><div class="card"><b>${S.name}</b>, уровень ${x.l}<div class="bar" style="margin:6px 0"><i style="width:${x.cur/x.need*100}%"></i></div><span class="small">Опыт: ${x.cur} из ${x.need}</span></div>`+
+    `<div class="grid2"><div class="card">Монеты<br><b>${S.coins}</b></div><div class="card">Серия<br><b>${S.streak} дн.</b></div><div class="card">Хирагана<br><b>${learnedKana().filter(k=>KMAP[k].sc==='h').length} из 46</b></div><div class="card">Катакана<br><b>${learnedKana().filter(k=>KMAP[k].sc==='k').length} из 46</b></div><div class="card">Слов<br><b>${learnedWords().length} из ${WORDS.length}</b></div><div class="card">Кандзи<br><b>${learnedKanji().length} из ${KANJI.length}</b></div></div>`+
+    `<div class="card">Точность: <b>${acc}%</b> (верно ${S.st.ok}, ошибок ${S.st.bad}). Собрано фраз: ${S.st.sent}.</div>`+
+    `<div class="card"><b>Слабые места</b><br><span class="jp" style="font-size:20px">${weak||'нет'}</span></div>`+
+    `<div class="card"><b>Программа обучения</b>${CURR.map((c,i)=>`<br>${i+1}. ${c[0]} <span class="tag">${c[1]?'доступно':'в планах'}</span>`).join('')}</div>`+back());
+}
+function setPanel(){
+  openPanel('<h2>Настройки</h2>'+btn('Звук: '+(S.set.snd?'включён':'выключен'),()=>{S.set.snd^=1;save();setPanel()})+
+    btn('Ромадзи: '+(S.set.ro?'показывать':'скрыть'),()=>{S.set.ro^=1;save();setPanel()})+btn('День и ночь: '+(S.set.dn?'включены':'выключены'),()=>{S.set.dn^=1;save();setPanel()})+
+    btn('Сбросить прогресс',resetAsk,'alt','Удалит сохранение без возможности вернуть')+back());
+}
+function resetAsk(){
+  openPanel('<h2>Сброс</h2><p>Удалить весь прогресс? Это нельзя отменить.</p>'+btn('Да, удалить',()=>{try{localStorage.removeItem(KEY)}catch(e){}S=null;G.started=false;hud();showTitle()})+back(setPanel,'Нет, вернуться'));
+}
+
+/* ================= TITLE & NEW GAME ================= */
+function showTitle(){
+  G.mode='title';
+  const sv=loadSave();
+  openPanel(`<div class="c" style="padding-top:6px"><div class="mid" style="font-size:20px;letter-spacing:.06em">JAPANESE QUEST</div><div class="big" style="font-size:44px">日本語</div><p class="small">8-bit приключение в деревне Сакура</p></div>`+
+    (sv?btn('Продолжить',()=>{S=Object.assign(newSave('Путник',0),sv);S.st=Object.assign({ok:0,bad:0,sent:0,talk:0},sv.st);S.set=Object.assign({snd:1,ro:1,dn:1},sv.set);startWorld(false)},'',`${sv.name}, уровень ${lvlOf(sv.xp||0)}`):'')+
+    btn('Новая игра',()=>sv?newAsk():createChar(),sv?'alt':'')+btn('Как играть',howTo,'alt'));
+  G.mode='title';
+}
+function newAsk(){openPanel('<h2>Новая игра</h2><p>Старое сохранение будет заменено. Продолжить?</p>'+btn('Да, начать заново',createChar)+back(showTitle,'Нет'))}
+function howTo(){
+  openPanel('<h2>Как играть</h2><div class="card">Ходите по деревне и подходите к жителям. Нажмите A (Z, Enter), чтобы заговорить.</div><div class="card">Староста Хару учит хирагане. Продавец Мидзу учит словам. Учитель Мори учит строить фразы. Кэндзи ведёт разговоры, а бабушка Сумирэ повторяет с вами ошибки.</div><div class="card">B (X, Esc) открывает меню: карта, задания, инвентарь, достижения и настройки. Прогресс сохраняется сам.</div>'+back(showTitle));
+}
+function createChar(){
+  let look=0;
+  const draw=()=>{
+    openPanel('<h2>Новый герой</h2><p>Как вас зовут?</p><input type="text" id="nm" maxlength="12" placeholder="Юки" aria-label="Имя героя" value="'+(createChar.nm||'')+'"><p>Облик</p><div class="row">'+
+      LOOKS.map((l,i)=>`<button class="btn ${i===look?'ok':'alt'}" style="min-width:60px;text-align:center" data-h="${hb(()=>{createChar.nm=($('#nm').value||'').trim();look=i;draw()})}"><canvas class="ic" width="8" height="8" data-lk="${i}"></canvas></button>`).join('')+'</div>'+
+      btn('Начать приключение',()=>{const name=($('#nm').value||'').trim().slice(0,12)||'Юки';createChar.nm='';S=newSave(name,look);startWorld(true)})+back(showTitle,'Назад'));
+    ui.querySelectorAll('canvas[data-lk]').forEach(c=>{const l=LOOKS[+c.dataset.lk];drawSpr(c.getContext('2d'),0,0,'down',0,l,0)});
+    const inp=$('#nm');if(inp)inp.focus();
+  };
+  draw();
+}
+function startWorld(isNew){
+  G.started=true;P.look=S.look;loadArea(S.area||'sakura',S.x,S.y,S.dir);
+  dayStep();checkAch();closePanel();hud();save();
+  if(isNew){
+    sayAll([['Староста Хару',`Добро пожаловать в деревню Сакура, ${nm()}! Я Хару, староста.`],['Староста Хару','Подойди ко мне и нажми A: начнём с первого урока хираганы.'],['Подсказка','Идти: стрелки или WASD. Меню: X или Esc.']]);
+  }else toast('С возвращением, '+nm()+'! Серия: '+S.streak);
+}
+enterArea('sakura');
+addEventListener('pagehide',save);
+requestAnimationFrame(loop);
+showTitle();
+</script>
+
+<script>if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body></html>
